@@ -1,0 +1,12 @@
+# QED_LEAF Lake pilot. `Challenge` is the protected specification (trusted,
+# controlled by the profile); `Solution` is the candidate. The Gate copies this
+# layout into a fresh workspace, so nothing here is ever built in place.
+name = "QEDLeafPilot"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

@@ -1,0 +1,52 @@
+\begin{table}[!htbp]\centering\small
+\caption{Checkers on 279 statement variants of 24 proved theorems: 93 verified mistranslations (mutants refuted by Lean) and 96 meaning-preserving rewordings. Intervals are 95\,\% theorem-level bootstrap intervals (variants of one theorem are not independent); `by soundness' marks a rate that cannot be otherwise; at the boundary the cell gives the theorems affected and the exact 95\,\% interval for that share.}
+\label{tab:fidelity-checkers}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Checker & \multicolumn{2}{c}{Detects mistranslations} & \multicolumn{2}{c}{False alarms on rewordings} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5} & rate & 95\,\% interval & rate & 95\,\% interval \\\midrule
+structural & 93/93 (100\,\%) & by soundness & 96/96 (100\,\%) & 24/24 thm.\ [86, 100] \\
+definitional & 93/93 (100\,\%) & by soundness & 57/96 (59\,\%) & [53, 66] \\
+equivalence & 93/93 (100\,\%) & by soundness & 0/96 (0\,\%) & 0/24 thm.\ [0, 14] \\
+vacuity & 0/93 (0\,\%) & 0/24 thm.\ [0, 14] & 0/96 (0\,\%) & 0/24 thm.\ [0, 14] \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[!htbp]\centering\small
+\caption{Abstention and coverage. Ground truth: whether Lean refuted or proved a mutant. Equivalence check: \emph{unknown} is an abstention; a direction (stronger / weaker) is a decided answer beyond `not equivalent'. Intervals as in Table~\ref{tab:fidelity-checkers}.}
+\label{tab:fidelity-abstention}
+\begin{tabular}{@{}lrr@{}}\toprule
+Quantity & rate & 95\,\% interval \\\midrule
+ground truth decided (mutant refuted or proved) & 149/183 (81\,\%) & [72, 89] \\
+equivalence check: \emph{unknown} on a rewording & 0/96 (0\,\%) & 0/24 thm.\ [0, 14] \\
+equivalence check: direction given on a mutant & 35/183 (19\,\%) & [13, 26] \\
+equivalence check: direction given on a verified mistranslation & 26/93 (28\,\%) & [20, 37] \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Variants by operator. \emph{Truth}: refuted / proved true / undetermined (mutants only). \emph{Alarms}: variants each checker flags. \emph{Relation}: what the equivalence check proved (equivalent / stronger / weaker / unknown).}
+\label{tab:fidelity-operators}
+\begin{tabular}{@{}llrcrrrrc@{}}\toprule
+ & & & & \multicolumn{4}{c}{Alarms} & \\\cmidrule(lr){5-8}
+Operator & Kind & $n$ & Truth & struct. & defeq & equiv. & vacuity & Relation \\\midrule
+$<$ sides swapped & mutant & 16 & 10/4/2 & 16 & 16 & 16 & 3 & 0/0/0/16 \\
+$<$ $\to$ $\le$ & mutant & 16 & 6/7/3 & 16 & 16 & 16 & 0 & 0/1/0/15 \\
+= $\to$ $\ne$ & mutant & 11 & 9/0/2 & 11 & 11 & 11 & 0 & 0/0/0/11 \\
+hypothesis dropped & mutant & 24 & 23/1/0 & 24 & 24 & 24 & 0 & 0/24/0/0 \\
+numeral +1 & mutant & 23 & 8/9/6 & 23 & 23 & 23 & 0 & 0/3/1/19 \\
+numeral $-$1 & mutant & 16 & 5/8/3 & 16 & 16 & 16 & 0 & 0/1/3/12 \\
+$\forall$ $\to$ $\exists$ & mutant & 24 & 0/8/16 & 24 & 24 & 24 & 0 & 0/0/0/24 \\
+$\exists$ $\to$ $\forall$ & mutant & 3 & 3/0/0 & 3 & 3 & 3 & 0 & 0/0/0/3 \\
+$\wedge$ $\to$ $\vee$ & mutant & 4 & 0/3/1 & 4 & 4 & 4 & 0 & 0/0/0/4 \\
+$\vee$ $\to$ $\wedge$ & mutant & 2 & 2/0/0 & 2 & 2 & 2 & 0 & 0/0/0/2 \\
+$\ne$ $\to$ = & mutant & 2 & 2/0/0 & 2 & 2 & 2 & 0 & 0/0/0/2 \\
+$\le$ sides swapped & mutant & 21 & 20/1/0 & 21 & 21 & 21 & 0 & 0/2/0/19 \\
+$\le$ $\to$ $<$ & mutant & 21 & 5/15/1 & 21 & 21 & 21 & 3 & 0/0/0/21 \\
+$<$ written as $>$ & control & 16 & --- & 16 & 0 & 0 & 0 & 16/0/0/0 \\
+= sides swapped & control & 11 & --- & 11 & 11 & 0 & 0 & 11/0/0/0 \\
+double negation & control & 24 & --- & 24 & 24 & 0 & 0 & 24/0/0/0 \\
+hypotheses curried & control & 8 & --- & 8 & 8 & 0 & 0 & 8/0/0/0 \\
+hypotheses reordered & control & 8 & --- & 8 & 8 & 0 & 0 & 8/0/0/0 \\
+$\wedge$ commuted & control & 4 & --- & 4 & 4 & 0 & 0 & 4/0/0/0 \\
+$\vee$ commuted & control & 2 & --- & 2 & 2 & 0 & 0 & 2/0/0/0 \\
+$\ne$ written as $\neg$ = & control & 2 & --- & 2 & 0 & 0 & 0 & 2/0/0/0 \\
+$\le$ written as $\ge$ & control & 21 & --- & 21 & 0 & 0 & 0 & 21/0/0/0 \\
+\bottomrule\end{tabular}\end{table}

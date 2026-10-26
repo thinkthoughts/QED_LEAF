@@ -1,0 +1,107 @@
+name: QED_LEAF tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    # Pure-Python tests. Lean-dependent tests skip here with an explicit reason;
+    # they run for real in the `gate` job below.
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tests -v
+
+  gate:
+    # Real Lean 4.33.1 + provisioned checkers: pilot, full Gate, red-team.
+    # Needs a kernel with Landlock ABI >= 4 (ubuntu-24.04 has it).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lean-version: leanprover/lean4:v4.33.1
+          auto-config: false
+          use-github-cache: false
+          # the Lake package is policy/, not the repository root (Tier 0 #1)
+          lake-package-directory: policy
+      - name: Provision standalone checkers (lean4export, con-leche, nanoda, lean4lean) and the Lean policy executable
+        run: |
+          mkdir -p "$HOME/qedleaf-tools/bin"
+          cargo --version
+          scripts/provision-tools.sh "$HOME/qedleaf-tools" --kernels
+          # con-leche (required since profile version 3) at its research pin
+          git clone https://github.com/leanprover/con-leche.git /tmp/con-leche
+          (cd /tmp/con-leche && git checkout c431b1ca1b7a93486dd3e0440d3ee82abe90ccd0              && elan override set leanprover/lean4:v4.33.1 && lake build con-leche)
+          cp /tmp/con-leche/.lake/build/bin/con-leche "$HOME/qedleaf-tools/bin/"
+          # the Lean policy executable
+          (cd policy && elan override set leanprover/lean4:v4.33.1 && lake build)
+          cp policy/.lake/build/bin/qedleaf-policy "$HOME/qedleaf-tools/bin/"
+          echo "QEDLEAF_TOOLS_DIR=$HOME/qedleaf-tools/bin" >> "$GITHUB_ENV"
+      - name: Re-pin the profiles against the freshly built binaries
+        run: |
+          for p in standalone conleche-pilot kernels; do
+            # the kernels profile keeps a zero digest for a kernel that did not build: the manifest then reports it
+            extra=""; [ "$p" = kernels ] && extra="--allow-missing"
+            python -m qed_leaf profile pin "profiles/drafts/lean-4.33.1-$p.draft.json" \
+              --out "protected/profiles/lean-4.33.1-$p.v2.json" --spec-dir protected/specs/pilot \
+              --tools-dir "$QEDLEAF_TOOLS_DIR" --force $extra
+            python -m qed_leaf index update --profile "protected/profiles/lean-4.33.1-$p.v2.json" --index protected/index.json
+          done
+      - name: Prove the Lean policy has no sorry / only standard axioms
+        run: |
+          cd policy
+          lake env lean PolicyAxioms.lean 2>&1 | tee /tmp/policy-axioms.txt
+          if grep -q 'sorryAx' /tmp/policy-axioms.txt; then echo "policy depends on sorryAx"; exit 1; fi
+          # only the three standard axioms may appear (Classical.choice enters through String.toList in Lean 4.33.1)
+          if grep -oE '\[[^]]*\]' /tmp/policy-axioms.txt | tr -d '[] ' | tr ',' '\n' | grep -vE '^(propext|Quot\.sound|Classical\.choice)$' | grep -q .; then echo "policy depends on a non-standard axiom"; exit 1; fi
+      - name: Unit + pilot + red-team
+        run: python -m unittest discover -s tests -v
+      - name: Stage-level cost profile, core tier (5 cold + 5 warm runs; docs/profiling/README.md)
+        run: |
+          python scripts/profile_stages.py --tier core --profile lean-4.33.1-conleche-pilot \
+            --candidate tests/redteam/r00_good --tools-dir "$QEDLEAF_TOOLS_DIR" --reps 5 --out results/profiling
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profiling-core
+          path: results/profiling/
+
+  baselines:
+    # Lean 4.35.0's own judge (`lake comparator`, `--paranoid`) on the red-team catalog: the paper's baselines
+    # B2/B3/B3x, preregistered in docs/preregistration/comparator-head-to-head.md. The comparator builds inside
+    # bubblewrap, which needs unprivileged user namespaces (ubuntu-24.04 restricts them through AppArmor).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan with Lean 4.35.0
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.35.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Sandbox prerequisites (bubblewrap, user namespaces)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap util-linux
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / --unshare-all --die-with-parent true && echo "bwrap works"
+          lake --version && lake comparator --help | head -20
+      - name: Run the baselines (B2, B3, B3x) on every fixture
+        run: python scripts/baselines/comparator_baselines.py --toolchain leanprover/lean4:v4.35.0 --out results/baselines-4.35.0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baselines-4.35.0
+          path: |
+            results/baselines-4.35.0/results.json
+            results/baselines-4.35.0/results.md
+            results/baselines-4.35.0/work/**/comparator.stdout
+            results/baselines-4.35.0/work/**/comparator.stderr
+            results/baselines-4.35.0/work/**/harness.log
+            results/baselines-4.35.0/work/_trusted_challenge/export.stderr

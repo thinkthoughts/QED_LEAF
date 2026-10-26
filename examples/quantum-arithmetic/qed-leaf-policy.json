@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "description": "Quantum_QED RQCERT arithmetic certificate (lean/RQCert/ArithmeticCertificate.lean @ main, vendored). Pure core-Lean Nat arithmetic: no axiom of any kind is permitted.",
+  "targets": [
+    "RQCert.ReferenceCertificate.exported_union_bound",
+    "RQCert.ReferenceCertificate.policy_threshold",
+    "RQCert.ReferenceCertificate.temporal_budget_nonnegative"
+  ],
+  "definitions": [
+    {
+      "name": "RQCert.ReferenceCertificate.independentFaultTailPpt"
+    },
+    {
+      "name": "RQCert.ReferenceCertificate.correlatedFaultBudgetPpt"
+    },
+    {
+      "name": "RQCert.ReferenceCertificate.temporalFaultBudgetPpt"
+    },
+    {
+      "name": "RQCert.ReferenceCertificate.measurementFaultBudgetPpt"
+    },
+    {
+      "name": "RQCert.ReferenceCertificate.logicalUpperBoundPpt"
+    },
+    {
+      "name": "RQCert.ReferenceCertificate.safetyThresholdPpt"
+    }
+  ],
+  "permitted_axioms": [],
+  "required_checkers": [
+    "lean-build",
+    "target-exists",
+    "axiom-policy",
+    "sorry-free",
+    "vacuity-probe",
+    "statement-match",
+    "definition-hole",
+    "protected-audit"
+  ],
+  "track": "completed-proof",
+  "toolchain": "leanprover/lean4:v4.33.1",
+  "limits": {
+    "wall_seconds": 300,
+    "memory_mb": 4096,
+    "max_files": 20,
+    "max_source_bytes": 1048576,
+    "jobs": 2
+  },
+  "protected": {
+    "required": true
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "assurance_level": "standard",
+  "binaries": {
+    "comparator": {
+      "sha256": "2606a0c6b5209ac522ae51f8f530c56b58ee70fb5f53245e3cc24a98cf55c697",
+      "source": "scripts/provision-tools.sh"
+    },
+    "lake": {
+      "sha256": "60330ab6f07dce20f3fa9ebb08e8b984ea9549eac172afeb15d9d2227060e2b3",
+      "source": "toolchain"
+    },
+    "lean": {
+      "sha256": "e8baaa71855a616dc351028f3ad2200051b0671f423a1696a100e809302d5550",
+      "source": "toolchain"
+    },
+    "lean4export": {
+      "sha256": "805ab4cc6a88dcef109644d201c3142261f524aecaf58b04913a9f029e21e9b5",
+      "source": "scripts/provision-tools.sh"
+    },
+    "leanchecker": {
+      "sha256": "84bc3e7cd6efa5bfecd1e7c37571fed9428fb2b3e16da0ddf62f2163573486d0",
+      "source": "toolchain"
+    }
+  },
+  "candidate": {
+    "modules": [
+      "Solution"
+    ]
+  },
+  "capabilities": {
+    "lake_check": false,
+    "lake_comparator": false,
+    "lake_paranoid": false,
+    "probed_with": "Lake version 5.0.0-src+819816b (Lean version 4.33.1)"
+  },
+  "checkers": [
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "toolchain",
+      "name": "lean-build",
+      "required": true
+    },
+    {
+      "args": [
+        "--fresh"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "toolchain",
+      "name": "leanchecker",
+      "required": true
+    },
+    {
+      "contract": "exit 1 is only `rejected` when a comparator rejection diagnostic is present; otherwise crash/inconclusive",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "standalone",
+      "name": "comparator",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "ledger-audit",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "target-exists",
+      "required": true
+    }
+  ],
+  "comparator": {
+    "source": {
+      "commit": "3927ad383f208ae977c340a91c48ac9b497d2097",
+      "repo": "https://github.com/leanprover/comparator"
+    }
+  },
+  "compatibility": {
+    "con_leche": {
+      "claimed": false,
+      "pilot_passed": null
+    }
+  },
+  "dependencies": {
+    "mathlib": null,
+    "packages": []
+  },
+  "description": "Lean 4.33.1 on x86_64 Linux. Kernel replay by the toolchain's leanchecker, statement comparison and axiom policing by the standalone comparator (commit 3927ad3) with lean4export (commit 15f6055), all candidate code under the Landlock sandbox. con-leche is not part of this profile.",
+  "digest": "e7dd543b37a301378e71ad6d606ed3553c50ccd78558ca6f8a9db61833cc886b",
+  "exporter": {
+    "executable": "lean4export",
+    "format_version": "3.1.0",
+    "kind": "standalone",
+    "source": {
+      "commit": "15f6055e299ad5b89345e533cc2192f4cc00f659",
+      "repo": "https://github.com/leanprover/lean4export"
+    },
+    "version": "3.1.0"
+  },
+  "id": "lean-4.33.1-standalone",
+  "limits": {
+    "max_files": 100,
+    "max_source_bytes": 2097152,
+    "memory_mb": 4096,
+    "output_bytes": 16777216,
+    "wall_seconds": 600
+  },
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "permitted_execution_boundaries": [],
+  "platform": {
+    "arch": "x86_64",
+    "os": "linux"
+  },
+  "protected": {
+    "digest": "c2d54b34e0ee7c3a17076975fb3316dcbe887680672ab3f504b3a0aa3a6b40a7",
+    "files": {
+      "Challenge.lean": "8acbaa58346206057f39165b8817f98f29c376c96f87bdb294168a64602954e3",
+      "lake-manifest.json": "81399a08931c4bc4afd22554e33a6674c6bda9f076a6b96a7094e39931377be1",
+      "lakefile.toml": "69466c0b436e5a2bd77d76f4d2bb4d5b532131cf936b96d46e02af5c0ce4d579",
+      "lean-toolchain": "3aac669c7a910ec2389f4e4f921b605adf6ebf2d1e0c9b9cd0be4d33f3f5db71"
+    },
+    "modules": [
+      "Challenge"
+    ],
+    "spec": "pilot"
+  },
+  "sandbox": {
+    "launcher": "qedleaf-landrun",
+    "mechanism": "landlock",
+    "min_abi": 4,
+    "network": "deny",
+    "notes": "Landlock denies TCP bind/connect; it cannot restrict UDP or DNS. ABI>=6 additionally scopes abstract UNIX sockets and signals.",
+    "required": true
+  },
+  "schema": "qedleaf-profile/1",
+  "signing": {
+    "algorithm": "ed25519",
+    "public_key": null,
+    "required": false
+  },
+  "targets": [
+    {
+      "kind": "theorem",
+      "name": "pilot_add_zero",
+      "obligations": [
+        "nonvacuous"
+      ],
+      "witness": "pilot_add_zero_witness"
+    },
+    {
+      "kind": "theorem",
+      "name": "pilot_add_zero_witness",
+      "obligations": []
+    }
+  ],
+  "toolchain": {
+    "lake_version": "5.0.0-src+819816b",
+    "lean_githash": "819816b2e0a3bf405af45ae5c7af2491d8f5bee6",
+    "lean_version": "4.33.1",
+    "name": "leanprover/lean4:v4.33.1"
+  },
+  "version": 1
+}

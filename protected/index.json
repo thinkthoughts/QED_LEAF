@@ -1,0 +1,20 @@
+{
+  "profiles": {
+    "lean-4.33.1-conleche-pilot": {
+      "digest": "b2a292ca3659311bc25428798e50f6473af60fbb570f9bec2e8c7b4bc5112f1a",
+      "path": "profiles/lean-4.33.1-conleche-pilot.v2.json",
+      "version": 2
+    },
+    "lean-4.33.1-security-high": {
+      "digest": "c29357e36261dfbda36d4cc96fb92f3aa2fbc196ad6ee29adc000443efaab0d3",
+      "path": "profiles/lean-4.33.1-security-high.v2.json",
+      "version": 2
+    },
+    "lean-4.33.1-standalone": {
+      "digest": "702fe293562b39b8e04229cfd7b9d48cd9517e40f95c72464530ab66eddd8587",
+      "path": "profiles/lean-4.33.1-standalone.v2.json",
+      "version": 2
+    }
+  },
+  "schema": "qedleaf-protected-index/1"
+}

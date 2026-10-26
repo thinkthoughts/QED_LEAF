@@ -1,0 +1,204 @@
+{
+  "schema": "qedleaf-profile/1",
+  "id": "lean-4.33.1-conleche-pilot",
+  "version": 3,
+  "description": "Lean 4.33.1 standalone profile plus con-leche (commit c431b1ca, its v4.33.0 pin, built with 4.33.1) as a REQUIRED checker on the lean4export stream. Compatibility claimed on 2026-10-13: the pilot export (26 declarations) is accepted (exit 0) and a kernel-skipped theorem (red team r07) is rejected with 'type mismatch' (exit 1); exit 2 (unsupported, e.g. sorryAx) stays inconclusive, never a pass.",
+  "assurance_level": "standard",
+  "toolchain": {
+    "name": "leanprover/lean4:v4.33.1",
+    "lean_version": "4.33.1",
+    "lean_githash": "819816b2e0a3bf405af45ae5c7af2491d8f5bee6",
+    "lake_version": "5.0.0-src+819816b"
+  },
+  "platform": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "exporter": {
+    "executable": "lean4export",
+    "kind": "standalone",
+    "version": "3.1.0",
+    "format_version": "3.1.0",
+    "source": {
+      "repo": "https://github.com/leanprover/lean4export",
+      "commit": "15f6055e299ad5b89345e533cc2192f4cc00f659"
+    }
+  },
+  "checkers": [
+    {
+      "name": "lean-build",
+      "required": true,
+      "kind": "toolchain",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "leanchecker",
+      "required": true,
+      "kind": "toolchain",
+      "args": [
+        "--fresh"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "con-leche",
+      "required": true,
+      "kind": "standalone",
+      "args": [
+        "--verified"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "unsupported",
+        "3": "crash"
+      },
+      "contract": "README: 0 success, 1 type/memory rejection, 2 unsupported feature (inconclusive), 3 usage error (inconclusive)",
+      "source": {
+        "repo": "https://github.com/leanprover/con-leche",
+        "commit": "c431b1ca1b7a93486dd3e0440d3ee82abe90ccd0"
+      },
+      "input": "lean4export NDJSON, format 3.1.0"
+    },
+    {
+      "name": "statement-match",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "definition-hole",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "protected-audit",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "ledger-audit",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "target-exists",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    }
+  ],
+  "binaries": {
+    "lean": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "lake": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "leanchecker": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "lean4export": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "scripts/provision-tools.sh"
+    },
+    "con-leche": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "lake build con-leche at c431b1ca with elan override v4.33.1"
+    }
+  },
+  "sandbox": {
+    "required": true,
+    "mechanism": "landlock",
+    "launcher": "qedleaf-landrun",
+    "min_abi": 4,
+    "network": "deny",
+    "notes": "Landlock denies TCP bind/connect; it cannot restrict UDP or DNS. ABI>=6 additionally scopes abstract UNIX sockets and signals."
+  },
+  "dependencies": {
+    "packages": [],
+    "mathlib": null
+  },
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "permitted_execution_boundaries": [],
+  "protected": {
+    "spec": "pilot",
+    "modules": [
+      "Challenge"
+    ],
+    "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "candidate": {
+    "modules": [
+      "Solution"
+    ]
+  },
+  "targets": [
+    {
+      "name": "pilot_add_zero",
+      "kind": "theorem",
+      "obligations": [
+        "nonvacuous"
+      ],
+      "witness": "pilot_add_zero_witness"
+    },
+    {
+      "name": "pilot_add_zero_witness",
+      "kind": "theorem",
+      "obligations": []
+    }
+  ],
+  "limits": {
+    "wall_seconds": 600,
+    "memory_mb": 4096,
+    "output_bytes": 16777216,
+    "max_files": 100,
+    "max_source_bytes": 2097152
+  },
+  "signing": {
+    "required": false,
+    "algorithm": "ed25519",
+    "public_key": null
+  },
+  "capabilities": {
+    "lake_check": false,
+    "lake_comparator": false,
+    "lake_paranoid": false
+  },
+  "compatibility": {
+    "con_leche": {
+      "claimed": true,
+      "pilot_passed": "2026-10-13",
+      "note": "pilot export accepted (exit 0, 26 declarations); r07 environment hack rejected (exit 1); sorryAx is exit 2 = unsupported = inconclusive, never failed or passed"
+    }
+  },
+  "permitted_axiom_patterns": []
+}

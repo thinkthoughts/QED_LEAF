@@ -1,0 +1,18 @@
+{
+  "schema": 2,
+  "targets": [
+    "FidelityBench.add_le_add_right'", "FidelityBench.lt_of_lt_of_le'", "FidelityBench.lt_two_mul",
+    "FidelityBench.exists_gt", "FidelityBench.sub_add_cancel'", "FidelityBench.mul_pos'",
+    "FidelityBench.mod_two_cases", "FidelityBench.le_antisymm'", "FidelityBench.ne_of_lt'",
+    "FidelityBench.div_le_self'", "FidelityBench.budget_split", "FidelityBench.le_max_both",
+    "FidelityBench.int_le_trans", "FidelityBench.int_abs_bound", "FidelityBench.succ_ne_zero'",
+    "FidelityBench.mod_lt'", "FidelityBench.two_lt_of_three_le", "FidelityBench.exists_double",
+    "FidelityBench.between", "FidelityBench.exists_even_below", "FidelityBench.sum_bound",
+    "FidelityBench.eq_zero_of_le_zero", "FidelityBench.bool_and_comm'", "FidelityBench.pos_or_zero"
+  ],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "required_checkers": ["lean-build", "target-exists", "axiom-policy", "sorry-free"],
+  "track": "completed-proof",
+  "toolchain": "leanprover/lean4:v4.33.1",
+  "limits": {"wall_seconds": 1800}
+}

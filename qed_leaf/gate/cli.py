@@ -1,0 +1,216 @@
+"""Gate sub-commands: profile pinning, manifest verification, sandbox probing.
+
+`verify` runs the full pipeline (M2).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from ..sandbox import landlock
+from . import manifest as manifest_mod
+from . import profile as profile_mod
+from .hashing import digest_file, digest_tree
+
+
+def _env_with_tools(args: argparse.Namespace) -> dict:
+    env = dict(os.environ)
+    if getattr(args, "tools_dir", None):
+        env["QEDLEAF_TOOLS_DIR"] = str(Path(args.tools_dir).resolve())
+    if getattr(args, "toolchain_root", None):
+        env["QEDLEAF_TOOLCHAIN_ROOT"] = str(Path(args.toolchain_root).resolve())
+    return env
+
+
+def profile_pin(args: argparse.Namespace) -> int:
+    """Fill in binary digests, the protected-spec digest and probed capabilities, then pin."""
+    draft = json.loads(Path(args.draft).read_text(encoding="utf-8"))
+    draft.pop("digest", None)
+    env = _env_with_tools(args)
+    root, problem = manifest_mod.resolve_toolchain_root(profile_mod.Profile({**draft, "digest": ""}), env) \
+        if "toolchain" in draft else (None, "draft has no toolchain")
+    if problem:
+        print(json.dumps({"status": "error", "reason": problem}), file=sys.stderr)
+        return 2
+    bins = draft.setdefault("binaries", {})
+    for name in manifest_mod.TOOLCHAIN_BINARIES:
+        path = Path(root, "bin", name)
+        if path.is_file():
+            bins[name] = {"sha256": digest_file(path), "source": "toolchain"}
+    for name in list(bins):
+        if name in manifest_mod.TOOLCHAIN_BINARIES:
+            continue
+        path = manifest_mod.resolve_tool(name, env)
+        if path:
+            bins[name]["sha256"] = digest_file(Path(path))
+        elif not args.allow_missing:
+            print(json.dumps({"status": "error", "reason": f"cannot resolve {name}; pass --allow-missing to keep the draft digest"}),
+                  file=sys.stderr)
+            return 2
+    if args.spec_dir:
+        digest, files = digest_tree(Path(args.spec_dir))
+        draft.setdefault("protected", {})["digest"] = digest
+        draft["protected"]["files"] = files
+    bin_dir = Path(root, "bin")
+    tool_env = {**env, "PATH": f"{bin_dir}{os.pathsep}{env.get('PATH', '')}", "ELAN_TOOLCHAIN": draft["toolchain"]["name"]}
+    draft["capabilities"] = manifest_mod.probe_lake_capabilities(str(bin_dir / "lake"), tool_env)
+    try:
+        pinned = profile_mod.pin(draft)
+    except profile_mod.ProfileError as error:
+        print(json.dumps({"status": "error", "reason": str(error)}), file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    if out.exists() and not args.force:
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        if existing.get("digest") != pinned["digest"]:
+            print(json.dumps({"status": "error", "reason": f"{out} exists with a different digest; profiles are never edited in place — bump version and use a new path, or --force"}),
+                  file=sys.stderr)
+            return 2
+    out.write_text(profile_mod.dump(pinned), encoding="utf-8")
+    print(json.dumps({"status": "pinned", "id": pinned["id"], "version": pinned["version"], "digest": pinned["digest"], "path": str(out)}))
+    return 0
+
+
+def profile_show(args: argparse.Namespace) -> int:
+    try:
+        prof = profile_mod.load(Path(args.profile))
+    except profile_mod.ProfileError as error:
+        print(json.dumps({"status": "invalid", "reason": str(error)}), file=sys.stderr)
+        return 2
+    print(json.dumps({"status": "valid", "id": prof.id, "version": prof.doc["version"], "digest": prof.digest,
+                      "required_checkers": prof.required_checkers, "targets": prof.target_names,
+                      "assurance_level": prof.doc["assurance_level"]}, indent=2))
+    return 0
+
+
+def manifest_verify(args: argparse.Namespace) -> int:
+    try:
+        prof = profile_mod.load(Path(args.profile))
+        if args.index:
+            profile_mod.verify_against_index(prof, Path(args.index))
+    except profile_mod.ProfileError as error:
+        print(json.dumps({"status": "inconclusive", "reason": str(error)}), file=sys.stderr)
+        return 2
+    man = manifest_mod.build(prof, _env_with_tools(args))
+    doc = man.to_json()
+    doc["status"] = "ok" if man.ok else "inconclusive"
+    print(json.dumps(doc, indent=2))
+    return 0 if man.ok else 2
+
+
+def sandbox_probe(args: argparse.Namespace) -> int:
+    print(json.dumps(landlock.probe(), indent=2, sort_keys=True))
+    return 0
+
+
+def index_update(args: argparse.Namespace) -> int:
+    """Record a pinned profile's digest in the protected index (a governance action)."""
+    prof = profile_mod.load(Path(args.profile))
+    path = Path(args.index)
+    index = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"schema": "qedleaf-protected-index/1", "profiles": {}}
+    index["profiles"][prof.id] = {"digest": prof.digest, "version": prof.doc["version"], "path": os.path.relpath(args.profile, path.parent)}
+    path.write_text(json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({"status": "indexed", "id": prof.id, "digest": prof.digest}))
+    return 0
+
+
+def verify(args: argparse.Namespace) -> int:
+    from .pipeline import GateRun
+    protected = Path(args.protected).resolve()
+    profile_path = Path(args.profile)
+    if not profile_path.exists():
+        # allow --profile <id>: look it up in the protected index
+        index = json.loads((protected / "index.json").read_text(encoding="utf-8"))
+        entry = index.get("profiles", {}).get(args.profile)
+        if not entry:
+            print(json.dumps({"status": "inconclusive", "reason": f"unknown profile {args.profile}"}), file=sys.stderr)
+            return 2
+        profile_path = protected / entry["path"]
+    run = GateRun(profile_path, protected, Path(args.candidate), Path(args.output), _env_with_tools(args),
+                  backend=getattr(args, "backend", None))
+    summary = run.execute()
+    print(json.dumps(summary))
+    return {"passed": 0, "failed": 1, "inconclusive": 2}[summary["status"]]
+
+
+def cert_keygen(args: argparse.Namespace) -> int:
+    import os
+    from . import ed25519
+    seed = os.urandom(32).hex()
+    pub = ed25519.public_key(bytes.fromhex(seed)).hex()
+    Path(args.out).write_text(seed + "\n", encoding="utf-8")
+    Path(args.out).chmod(0o600)
+    (Path(args.out).with_suffix(".pub")).write_text(pub + "\n", encoding="utf-8")
+    print(json.dumps({"status": "generated", "private_key": str(args.out), "public_key": pub}))
+    return 0
+
+
+def cert_verify(args: argparse.Namespace) -> int:
+    from . import certificate as cert_mod
+    pub = None
+    if args.public_key:
+        pub = Path(args.public_key).read_text(encoding="utf-8").strip() if Path(args.public_key).is_file() else args.public_key
+    result = cert_mod.verify_file(Path(args.certificate), pub)
+    print(json.dumps(result, indent=2))
+    return 0 if result["ok"] else 2
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    c = sub.add_parser("cert", help="certificate signing and verification")
+    cs = c.add_subparsers(dest="cert_command", required=True)
+    kg = cs.add_parser("keygen", help="generate an Ed25519 signing key")
+    kg.add_argument("--out", required=True)
+    kg.set_defaults(func=cert_keygen)
+    cv = cs.add_parser("verify", help="re-verify a stored certificate (integrity + signature + subjects)")
+    cv.add_argument("certificate")
+    cv.add_argument("--public-key")
+    cv.set_defaults(func=cert_verify)
+
+    v = sub.add_parser("verify", help="run the Verify Gate on a candidate under a pinned profile")
+    v.add_argument("--profile", required=True, help="profile id (looked up in <protected>/index.json) or path")
+    v.add_argument("--protected", required=True, help="protected store root (index.json, profiles/, specs/)")
+    v.add_argument("--candidate", required=True, help="candidate source directory")
+    v.add_argument("--output", default=".qed-leaf")
+    v.add_argument("--tools-dir")
+    v.add_argument("--toolchain-root")
+    v.add_argument("--backend", choices=["auto", "standalone", "lake-paranoid"], default="auto")
+    v.set_defaults(func=verify)
+
+    p = sub.add_parser("profile", help="assurance profile tools")
+    ps = p.add_subparsers(dest="profile_command", required=True)
+    pin = ps.add_parser("pin", help="digest binaries and the protected spec, probe Lake, and pin a draft profile")
+    pin.add_argument("draft")
+    pin.add_argument("--out", required=True)
+    pin.add_argument("--spec-dir", help="protected specification tree to digest")
+    pin.add_argument("--tools-dir")
+    pin.add_argument("--toolchain-root")
+    pin.add_argument("--allow-missing", action="store_true", help="keep draft digests for unresolved tools")
+    pin.add_argument("--force", action="store_true")
+    pin.set_defaults(func=profile_pin)
+    show = ps.add_parser("show", help="validate and summarise a pinned profile")
+    show.add_argument("profile")
+    show.set_defaults(func=profile_show)
+
+    m = sub.add_parser("manifest", help="tool manifest verification")
+    ms = m.add_subparsers(dest="manifest_command", required=True)
+    mverify = ms.add_parser("verify", help="resolve and hash every pinned tool; nonzero exit on any problem")
+    mverify.add_argument("--profile", required=True)
+    mverify.add_argument("--index", help="protected index.json to verify the profile digest against")
+    mverify.add_argument("--tools-dir")
+    mverify.add_argument("--toolchain-root")
+    mverify.set_defaults(func=manifest_verify)
+
+    s = sub.add_parser("sandbox", help="sandbox capability")
+    ss = s.add_subparsers(dest="sandbox_command", required=True)
+    probe = ss.add_parser("probe", help="report the Landlock capability of this host")
+    probe.set_defaults(func=sandbox_probe)
+
+    i = sub.add_parser("index", help="protected index")
+    isub = i.add_subparsers(dest="index_command", required=True)
+    upd = isub.add_parser("update", help="record a pinned profile digest in protected/index.json")
+    upd.add_argument("--profile", required=True)
+    upd.add_argument("--index", required=True)
+    upd.set_defaults(func=index_update)

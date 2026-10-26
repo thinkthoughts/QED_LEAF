@@ -1,0 +1,190 @@
+{
+  "assurance_level": "high",
+  "binaries": {
+    "lake": {
+      "sha256": "60330ab6f07dce20f3fa9ebb08e8b984ea9549eac172afeb15d9d2227060e2b3",
+      "source": "toolchain"
+    },
+    "lean": {
+      "sha256": "e8baaa71855a616dc351028f3ad2200051b0671f423a1696a100e809302d5550",
+      "source": "toolchain"
+    },
+    "lean4export": {
+      "sha256": "805ab4cc6a88dcef109644d201c3142261f524aecaf58b04913a9f029e21e9b5",
+      "source": "scripts/provision-tools.sh"
+    },
+    "leanchecker": {
+      "sha256": "84bc3e7cd6efa5bfecd1e7c37571fed9428fb2b3e16da0ddf62f2163573486d0",
+      "source": "toolchain"
+    }
+  },
+  "candidate": {
+    "modules": [
+      "Solution"
+    ]
+  },
+  "capabilities": {
+    "lake_check": false,
+    "lake_comparator": false,
+    "lake_paranoid": false,
+    "probed_with": "Lake version 5.0.0-src+819816b (Lean version 4.33.1)"
+  },
+  "checkers": [
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "toolchain",
+      "name": "lean-build",
+      "required": true
+    },
+    {
+      "args": [
+        "--fresh"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "toolchain",
+      "name": "leanchecker",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "statement-match",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "definition-hole",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "protected-audit",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "ledger-audit",
+      "required": true
+    },
+    {
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "kind": "internal",
+      "name": "target-exists",
+      "required": true
+    }
+  ],
+  "compatibility": {
+    "con_leche": {
+      "claimed": false,
+      "pilot_passed": null
+    }
+  },
+  "dependencies": {
+    "mathlib": null,
+    "packages": []
+  },
+  "description": "High-assurance security profile: signing required (a passed certificate must be DSSE-signed), no execution boundaries permitted, only the three standard axioms, every required checker must accept. An unsigned passed is downgraded to inconclusive.",
+  "digest": "c29357e36261dfbda36d4cc96fb92f3aa2fbc196ad6ee29adc000443efaab0d3",
+  "exporter": {
+    "executable": "lean4export",
+    "format_version": "3.1.0",
+    "kind": "standalone",
+    "source": {
+      "commit": "15f6055e299ad5b89345e533cc2192f4cc00f659",
+      "repo": "https://github.com/leanprover/lean4export"
+    },
+    "version": "3.1.0"
+  },
+  "id": "lean-4.33.1-security-high",
+  "limits": {
+    "max_files": 100,
+    "max_source_bytes": 2097152,
+    "memory_mb": 4096,
+    "output_bytes": 16777216,
+    "wall_seconds": 600
+  },
+  "permitted_axiom_patterns": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "permitted_execution_boundaries": [],
+  "platform": {
+    "arch": "x86_64",
+    "os": "linux"
+  },
+  "protected": {
+    "digest": "c2d54b34e0ee7c3a17076975fb3316dcbe887680672ab3f504b3a0aa3a6b40a7",
+    "files": {
+      "Challenge.lean": "8acbaa58346206057f39165b8817f98f29c376c96f87bdb294168a64602954e3",
+      "lake-manifest.json": "81399a08931c4bc4afd22554e33a6674c6bda9f076a6b96a7094e39931377be1",
+      "lakefile.toml": "69466c0b436e5a2bd77d76f4d2bb4d5b532131cf936b96d46e02af5c0ce4d579",
+      "lean-toolchain": "3aac669c7a910ec2389f4e4f921b605adf6ebf2d1e0c9b9cd0be4d33f3f5db71"
+    },
+    "modules": [
+      "Challenge"
+    ],
+    "spec": "pilot"
+  },
+  "sandbox": {
+    "launcher": "qedleaf-landrun",
+    "mechanism": "landlock",
+    "min_abi": 4,
+    "network": "deny",
+    "notes": "Landlock denies TCP bind/connect; it cannot restrict UDP or DNS. ABI>=6 additionally scopes abstract UNIX sockets and signals.",
+    "required": true
+  },
+  "schema": "qedleaf-profile/1",
+  "signing": {
+    "algorithm": "ed25519",
+    "public_key": "ebcfbcc2e47b62e58a7e2e8d5687b3f931a1a4f1b3c3b1cff15f58bc4107241f",
+    "required": true
+  },
+  "targets": [
+    {
+      "kind": "theorem",
+      "name": "pilot_add_zero",
+      "obligations": [
+        "nonvacuous"
+      ],
+      "witness": "pilot_add_zero_witness"
+    },
+    {
+      "kind": "theorem",
+      "name": "pilot_add_zero_witness",
+      "obligations": []
+    }
+  ],
+  "toolchain": {
+    "lake_version": "5.0.0-src+819816b",
+    "lean_githash": "819816b2e0a3bf405af45ae5c7af2491d8f5bee6",
+    "lean_version": "4.33.1",
+    "name": "leanprover/lean4:v4.33.1"
+  },
+  "version": 2
+}

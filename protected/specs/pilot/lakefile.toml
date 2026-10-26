@@ -1,0 +1,12 @@
+# Trusted workspace layout for the pilot profile. The Gate copies this file,
+# the pinned lean-toolchain and the protected modules into a fresh workspace
+# and then adds the candidate modules. Candidates never supply a lakefile.
+name = "QEDLeafPilot"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

@@ -1,0 +1,29 @@
+{
+  "schema": 2,
+  "description": "Same contracts, default (kernel-only) trust: any SAT-backed bv_decide proof is refused by axiom-policy.",
+  "targets": [
+    "p1",
+    "p2",
+    "n1"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "required_checkers": [
+    "lean-build",
+    "target-exists",
+    "axiom-policy",
+    "sorry-free"
+  ],
+  "track": "completed-proof",
+  "toolchain": "leanprover/lean4:v4.33.1",
+  "limits": {
+    "wall_seconds": 600,
+    "memory_mb": 4096,
+    "max_files": 50,
+    "max_source_bytes": 2097152,
+    "jobs": 2
+  }
+}

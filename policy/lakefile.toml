@@ -1,0 +1,13 @@
+# QED_LEAF policy package: the authoritative release decision and its proofs.
+# No dependencies. Built with the pinned toolchain; the executable's digest is
+# recorded in every certificate.
+name = "QEDLeafPolicy"
+version = "0.1.0"
+defaultTargets = ["QEDLeafPolicy", "qedleaf-policy"]
+
+[[lean_lib]]
+name = "QEDLeafPolicy"
+
+[[lean_exe]]
+name = "qedleaf-policy"
+root = "Main"

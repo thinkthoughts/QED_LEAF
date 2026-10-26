@@ -1,0 +1,15 @@
+# Trusted workspace layout for the r23 dependency fixture: the pilot layout plus one path dependency
+# that the Gate links into `.lake/packages/dep` from the profile's pinned, digest-verified tree.
+name = "QEDLeafPilotDep"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution"]
+
+[[require]]
+name = "dep"
+path = ".lake/packages/dep"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

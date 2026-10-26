@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qedleaf.dev/schema/backend-result/1",
+  "title": "QED_LEAF backend result (one checker invocation on one target)",
+  "type": "object",
+  "required": ["checker", "target", "state", "command", "stdout", "stderr", "exit_code", "duration_seconds",
+               "binary_path", "binary_digest", "profile_id", "profile_digest", "input_digest", "resources", "diagnostic"],
+  "additionalProperties": false,
+  "properties": {
+    "checker": {"type": "string"},
+    "target": {"type": "string"},
+    "state": {"enum": ["accepted", "rejected", "unsupported", "timeout", "oom", "crash", "not-run"]},
+    "command": {"type": "array", "items": {"type": "string"}},
+    "stdout": {"type": "string"},
+    "stderr": {"type": "string"},
+    "exit_code": {"type": ["integer", "null"]},
+    "duration_seconds": {"type": "number", "minimum": 0},
+    "binary_path": {"type": "string"},
+    "binary_digest": {"type": "string", "pattern": "^([a-f0-9]{64})?$"},
+    "profile_id": {"type": "string"},
+    "profile_digest": {"type": "string", "pattern": "^([a-f0-9]{64})?$"},
+    "input_digest": {"type": "string", "pattern": "^([a-f0-9]{64})?$"},
+    "resources": {"type": "object"},
+    "diagnostic": {"type": "string"},
+    "facts": {"type": "object"}
+  }
+}
