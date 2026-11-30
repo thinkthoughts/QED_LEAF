@@ -262,6 +262,20 @@ class SnapshotTests(unittest.TestCase):
             (root / "Proj" / "B.lean").write_text("theorem b : True := trivial\n", encoding="utf-8")
             self.assertEqual(sorted(snapshot(root, include=["Proj\\B.lean"])), ["Proj/B.lean"])
 
+    def test_nested_lake_project_build_tree_is_skipped(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            _fake_project(root)
+            nested = root / "Other" / ".lake" / "build" / "lib" / "lean"
+            nested.mkdir(parents=True)
+            (nested / "Other.olean").write_bytes(b"nested build")
+            (root / "Other" / "B.lean").write_text("theorem b : True := trivial\n", encoding="utf-8")
+            report: dict = {}
+            files = snapshot(root, report=report)
+            self.assertEqual(sorted(files), ["Other/B.lean", "Proj/A.lean"])
+            self.assertIn("Other/.lake/", report["ignored"])
+            self.assertEqual(report["refused"], [])
+
     def test_build_artifacts_outside_lake_are_still_refused(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

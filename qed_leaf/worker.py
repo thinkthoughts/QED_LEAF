@@ -128,22 +128,28 @@ def header_imports(source: str) -> list[str]:
 SKIPPED_TREES = (".lake", ".git", ".qed-leaf")
 
 
+def _skipped(base: Path, root: Path, d: str) -> bool:
+    return d == ".lake" or (base == root and d in SKIPPED_TREES)
+
+
 def _walk_sources(root: Path, ignored: list[str]):
-    """Every path under ``root`` in sorted order, without descending into Lake's build/package tree, git, or
+    """Every path under ``root`` in sorted order, without descending into Lake's build/package trees, git, or
     QED_LEAF's own output directory.
 
     The analyzer only ever reads the snapshot's ``.lean`` files and compiles them itself; dependency build
     files come exclusively from digest-verified roots declared in the policy. So ``.lake/`` (which can hold
     Mathlib's hundreds of thousands of files), ``.git/`` and ``.qed-leaf/`` (the default output directory:
-    cached oleans and copies of earlier runs' sources) are skipped and listed once, never walked.
+    cached oleans and copies of earlier runs' sources) are skipped and listed once, never walked. ``.lake/``
+    is skipped at any depth: a nested Lake project's build tree never reaches the compilation either, while
+    a build artifact anywhere outside a ``.lake/`` is still yielded and refused by the caller.
     Symlinked directories are yielded (and refused by the caller), never followed.
     """
     for current, dirs, names in os.walk(root, followlinks=False):
         base = Path(current)
         for d in sorted(dirs):
-            if base == root and d in SKIPPED_TREES:
-                ignored.append(d + "/")
-        dirs[:] = sorted(d for d in dirs if not (base == root and d in SKIPPED_TREES) and not (base / d).is_symlink())
+            if _skipped(base, root, d):
+                ignored.append((base / d).relative_to(root).as_posix() + "/")
+        dirs[:] = sorted(d for d in dirs if not _skipped(base, root, d) and not (base / d).is_symlink())
         for d in sorted(os.listdir(current)):
             p = base / d
             if p.is_symlink():

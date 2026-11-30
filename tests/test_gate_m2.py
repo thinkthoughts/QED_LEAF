@@ -19,8 +19,10 @@ from pathlib import Path
 from qed_leaf.gate import decide, export as export_mod, profile as profile_mod, workspace
 from qed_leaf.gate.evidence import Evidence
 
+from profiles_under_test import profile_path
+
 REPO = Path(__file__).resolve().parent.parent
-PROFILE = REPO / "protected/profiles/lean-4.33.1-standalone.v2.json"
+PROFILE = profile_path("standalone")
 TOOLS = os.environ.get("QEDLEAF_TOOLS_DIR", "")
 FIX = REPO / "tests" / "fixtures"
 

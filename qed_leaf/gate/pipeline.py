@@ -22,7 +22,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import threading
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,10 +38,131 @@ from . import outcome, policy, profile as profile_mod, workspace
 from .contract import BackendResult, truncate
 from .decide import explain
 from .evidence import Evidence
-from .hashing import digest_bytes, digest_file, digest_json
+from .export_stream import ExportIndex
+from .hashing import digest_file, digest_json
+from .memgov import MemoryGovernor, default_watermarks, meminfo
 from .runner import Limits, ProcessRecord, SandboxSpec, run
 
 CORE_MODULE_PREFIXES = ("Init", "Std", "Lean", "Lake")
+
+
+def _is_core(row: dict) -> bool:
+    """A declaration of the pinned toolchain's own libraries: its execution boundaries are reported, not policed."""
+    return str(row.get("module", "")).split(".")[0] in CORE_MODULE_PREFIXES
+
+
+REPLAY_MARKER = "QED_LEAF_REPLAY"
+
+
+def _append_line(path: Path, line: str) -> None:
+    try:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass
+
+
+def _failed_state(rec: ProcessRecord | None) -> str:
+    """The row state of a driver process that reported nothing: out of time or memory as such, anything else a crash.
+    Never accepted, and never a rejection: no kernel judged anything."""
+    if rec is None:
+        return "crash"
+    state = outcome.map_exit("leanchecker", rec.exit_code, rec.reason, {"0": "accepted"})
+    return state if state in ("oom", "timeout") else "crash"
+
+
+# What Lean's kernel says when it gave up rather than judged (`Lean.Kernel.Exception`, as `Lean.Replay` prints it):
+# the module's check hit the process's memory limit (`lean -M`), the heartbeat limit, the recursion limit, or was
+# interrupted. Lean's replay driver (qed_leaf/Replay.lean) separates these from rejections; this list is the Gate's own
+# check on anything a driver still reports as rejected (the driver's text, 4.35.0 and 4.37.0-rc1: Lean/Message.lean).
+KERNEL_RESOURCE_MARKERS = (("(kernel) excessive memory consumption detected", "oom"),
+                           ("(kernel) deterministic timeout", "timeout"),
+                           ("(kernel) deep recursion detected", "crash"),
+                           ("(kernel) interrupted", "crash"))
+
+
+def kernel_resource_state(message: str) -> str | None:
+    """`oom`, `timeout` or `crash` when ``message`` is one of the kernel's resource exceptions, else None."""
+    for marker, state in KERNEL_RESOURCE_MARKERS:
+        if marker in message:
+            return state
+    return None
+
+
+def replay_verdict(expected: int, shards: list) -> tuple[str, str, dict]:
+    """The per-module replay's row from its processes' ``(record, report or None)``.
+
+    `rejected` when Lean's kernel refused a declaration of any module, whatever else happened. Otherwise `accepted`
+    only when every process reported and together they replayed all ``expected`` modules of the closure; a process
+    that ran out of time or memory, crashed, or could not load a module leaves the row incomplete. A module whose
+    check the kernel abandoned for want of memory, heartbeats or stack (`KERNEL_RESOURCE_MARKERS`) was not judged:
+    that is `oom`, `timeout` or `crash`, never a rejection. A process killed with SIGKILL is `oom` (outcome.map_exit:
+    on a node that ran short it is the OOM killer's doing)."""
+    checked = declarations = 0
+    rejected, errors, resources, failed = [], [], [], []
+    for i, (rec, out) in enumerate(shards):
+        if not isinstance(out, dict):
+            failed.append((i, _failed_state(rec)))
+            continue
+        checked += int(out.get("checked", 0))
+        declarations += int(out.get("constants", 0))
+        for row in out.get("rejected") or []:
+            if not isinstance(row, dict):
+                continue
+            (resources if kernel_resource_state(str(row.get("error", ""))) else rejected).append(row)
+        resources += [r for r in out.get("resources") or [] if isinstance(r, dict)]
+        errors += [r for r in out.get("errors") or [] if isinstance(r, dict)]
+    facts = {"modules": expected, "checked": checked, "declarations": declarations, "rejected": rejected[:20],
+             "resources": resources[:20], "errors": errors[:20], "failed_processes": [i for i, _ in failed]}
+    if rejected:
+        first = rejected[0]
+        return "rejected", (f"Lean's kernel rejected {len(rejected)} module(s); first {first.get('module')}: "
+                            f"{str(first.get('error', ''))[:240]}"), facts
+    if failed:
+        states = {s for _, s in failed}
+        state = "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
+        return state, f"{len(failed)} of {len(shards)} replay processes reported nothing ({state})", facts
+    if resources:
+        states = {kernel_resource_state(str(r.get("error", ""))) or "crash" for r in resources}
+        state = "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
+        first = resources[0]
+        return state, (f"Lean's kernel gave up on {len(resources)} module(s) without judging them; first "
+                       f"{first.get('module')}: {str(first.get('error', ''))[:200]}"), facts
+    if errors:
+        return "crash", (f"{len(errors)} module(s) could not be loaded; first {errors[0].get('module')}: "
+                         f"{str(errors[0].get('error', ''))[:200]}"), facts
+    if checked != expected:
+        return "crash", f"the replay covered {checked} of the {expected} modules of the closure", facts
+    return "accepted", f"Lean's kernel replayed {declarations} declarations of all {expected} modules", facts
+
+
+def _marked_names(facts: list[dict] | None) -> list[str]:
+    """The non-core declarations whose execution boundary only the Lean adapter sees, which the export index follows
+    to the targets that reach them: `implemented_by`, `extern`, and a `partial def`'s opaque constant (linked to its
+    code by name only). From 2026-11-28 to 2026-11-29 this left out `partial`, and red team r20 passed."""
+    return sorted({row["name"] for row in facts or []
+                   if (row.get("implemented_by") or row.get("extern") or row.get("partial")) and not _is_core(row)})
+
+
+def _is_generated_mark(row: dict, mark: str) -> bool:
+    """The `implemented_by` mark of a constructor index Lean generated (the adapter verified the pair's shape:
+    `generatedCtorIdx` in Extract.lean). Only that mark: an `extern` or `unsafe` on the same row is still policed."""
+    return bool(row.get("generated")) and mark.startswith("implemented_by:") and bool(row.get("implemented_by")) \
+        and row["name"].endswith(".ctorIdx") and row["implemented_by"] == row["name"] + "._impl"
+
+
+def _lean_marks(row: dict) -> list[str]:
+    """The execution boundaries the Lean adapter reports for one declaration."""
+    name, marks = row["name"], []
+    if row.get("implemented_by"):
+        marks.append(f"implemented_by:{name}->{row['implemented_by']}")
+    if row.get("extern"):
+        marks.append(f"extern:{name}")
+    if row.get("unsafe"):
+        marks.append(f"unsafe:{name}")
+    if row.get("partial"):
+        marks.append(f"partial:{name}")
+    return marks
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -62,8 +186,24 @@ class GateRun:
         self.toolchain_bin = ""
         self.records: list[dict] = []
         self.backend_override = backend
+        # independent checkers may run side by side (QEDLEAF_CHECKER_JOBS, default 1: one after another). Each can take
+        # hours on a large development; the log and the evidence are written under one lock.
+        self._lock = threading.RLock()
+        try:
+            self.checker_jobs = max(1, int(self.env.get("QEDLEAF_CHECKER_JOBS", "1")))
+        except ValueError:
+            self.checker_jobs = 1
+        # worker threads per Lean process (LEAN_NUM_THREADS) in every sandboxed step, when QEDLEAF_LEAN_THREADS is
+        # set. Lake and each `lean` it starts size their worker pools by it; left to the default (the node's 768
+        # hardware threads) a build of tens of thousands of modules could not create threads (cluster job 14598:
+        # Lake aborted, "failed to create thread"; capped at 256, job 14608 built all 59,233 modules). Scheduling
+        # only: nothing built or checked depends on it.
+        raw_threads = self.env.get("QEDLEAF_LEAN_THREADS", "")
+        self.lean_threads = int(raw_threads) if raw_threads.isdigit() and 0 < int(raw_threads) <= 65536 else None
         self._candidate_export_file: Path | None = None
-        self._exports: dict[str, export_mod.Export] = {}
+        self._exports: dict[str, ExportIndex] = {}         # read from disk (export_stream): no export is held in memory
+        self._export_runs: dict[str, ProcessRecord] = {}
+        self._marked: list[str] = []                          # non-core implemented_by/extern declarations (adapter)
         self._protected_facts: list[dict] | None = None
         self._candidate_facts: list[dict] | None = None
         # declarations of the candidate carrying an init attribute (None: the scan did not run, so no driver may
@@ -72,10 +212,12 @@ class GateRun:
 
     # ---- helpers -----------------------------------------------------------------
     def _log(self, name: str, rec: ProcessRecord) -> None:
-        self.records.append({"step": name, **rec.to_json()})
-        if rec.isolation != "none":
-            self.evidence.isolation = rec.isolation
-        (self.run_dir / f"{len(self.records):02d}-{name}.log").write_text(
+        with self._lock:
+            self.records.append({"step": name, **rec.to_json()})
+            if rec.isolation != "none":
+                self.evidence.isolation = rec.isolation
+            number = len(self.records)
+        (self.run_dir / f"{number:02d}-{name}.log").write_text(
             "$ " + " ".join(rec.command) + f"\n# exit={rec.exit_code} reason={rec.reason} seconds={rec.seconds}"
             f" cpu={rec.cpu_seconds} attempts={rec.attempts} timeout_kind={rec.timeout_kind}\n--- stdout\n"
             + rec.stdout + "\n--- stderr\n" + rec.stderr, encoding="utf-8")
@@ -89,6 +231,8 @@ class GateRun:
         tmp = str(self.work / ".lake" / "tmp")
         base_env = {"PATH": f"{self.toolchain_bin}{os.pathsep}/usr/bin:/bin", "HOME": self.env.get("HOME", "/"),
                     "LEAN_ABORT_ON_PANIC": "1", "TMPDIR": tmp, "TMP": tmp, "TEMP": tmp}
+        if self.lean_threads:
+            base_env["LEAN_NUM_THREADS"] = str(self.lean_threads)
         if env:
             base_env.update(env)
         # pinned dependency trees are linked into the workspace; their digest was verified by the manifest, and they
@@ -109,8 +253,19 @@ class GateRun:
                             resources={"max_rss_kb": rec.max_rss_kb, "sandboxed": rec.sandboxed, "cpu_seconds": rec.cpu_seconds,
                                        "isolation": rec.isolation} if rec else {},
                             diagnostic=diagnostic or (rec.reason or "") if rec else diagnostic, facts=facts or {})
-        self.evidence.record(res)
+        with self._lock:
+            self.evidence.record(res)
         return res
+
+    def run_concurrently(self, tasks: list) -> list:
+        """Run independent checker tasks, at most ``checker_jobs`` at a time (1: one after another, in order), and
+        return their results in task order. Judgements that compare checkers wait for all of them (the caller's)."""
+        self.evidence.invocation["checker_jobs"] = self.checker_jobs
+        if self.checker_jobs <= 1 or len(tasks) <= 1:
+            return [task() for task in tasks]
+        with ThreadPoolExecutor(max_workers=self.checker_jobs) as pool:
+            futures = [pool.submit(task) for task in tasks]
+            return [f.result() for f in futures]
 
     def _all_targets(self, checker: str, state: str, rec: ProcessRecord | None, binary: str = "", diagnostic: str = "",
                      input_digest: str = "", facts: dict | None = None) -> None:
@@ -147,6 +302,7 @@ class GateRun:
         # 2. manifest
         self.manifest = manifest_mod.build(prof, self.env)
         self.evidence.invocation["manifest"] = self.manifest.to_json()
+        self.evidence.invocation["lean_threads"] = self.lean_threads
         self.evidence.toolchain_matches = not any(p.startswith(("toolchain:", "stale-toolchain", "hash-mismatch", "missing-binary",
                                                                  "unpinned-binary", "capability-drift", "dependency-"))
                                                   for p in self.manifest.problems)
@@ -173,14 +329,20 @@ class GateRun:
         try:
             candidate = workspace.inspect_candidate(self.candidate_dir, prof.doc["candidate"]["modules"],
                                                    prof.toolchain["name"], lim,
-                                                   protected_modules=prof.doc["protected"]["modules"])
+                                                   protected_modules=prof.doc["protected"]["modules"],
+                                                   source_roots=prof.doc["candidate"].get("source_roots", []))
         except (ValueError, OSError) as error:
             self._inconclusive(f"candidate: {error}")
             return self._finish()
         self.evidence.candidate_source_digest = candidate.digest
         self.evidence.candidate_pins_match = candidate.pins_match
         self.evidence.invocation["candidate"] = {"refused": candidate.refused, "ignored": candidate.ignored,
-                                                 "pin_notes": candidate.pin_notes, "files": sorted(candidate.files)}
+                                                 "pin_notes": candidate.pin_notes, "files": sorted(candidate.files),
+                                                 "source_roots": candidate.source_roots, "unnameable": candidate.unnameable}
+        if candidate.unnameable:
+            self._inconclusive(f"candidate ships {len(candidate.unnameable)} .lean file(s) whose path is not a Lean module "
+                               f"name, so the workspace cannot carry them: {candidate.unnameable[:5]}")
+            return self._finish()
         if candidate.refused:
             self._inconclusive("candidate ships refused files (build artifacts, or a file under a protected module's "
                                f"name): {candidate.refused[:5]}")
@@ -221,15 +383,24 @@ class GateRun:
                                      str(Path(self.manifest.toolchain_root, "lib", "lean"))])
         names = list(prof.target_names)
         self._export_module(protected_modules[0], exporter_name, exporter, names, lean_path)
+        self._index_export(protected_modules[0], exporter_name, exporter)
         build_state = "accepted"
-        for module in candidate_modules:
-            rec = run([lake, "build", module], self.work, self.limits, self._spec())
-            self._log(f"build-candidate-{module}", rec)
-            state = outcome.map_exit("lean-build", rec.exit_code, rec.reason, prof.exit_table("lean-build"))
-            if state != "accepted":
-                build_state = state
-                self._all_targets("lean-build", state, rec, lake, diagnostic=f"lake build {module}: {rec.reason or rec.exit_code}")
-                break
+        try:
+            reap_every = float(self.env.get("QEDLEAF_REAP_SECONDS", "120"))
+        except ValueError:
+            reap_every = 120.0
+        # Lake's per-module `.setup.json` is deleted once its module is built: about a terabyte otherwise for a
+        # development of 59,000 modules, in a workspace that may be RAM-backed
+        with workspace.SetupJsonReaper(self.work / ".lake" / "build", self.work, reap_every) as reaper:
+            for module in candidate_modules:
+                rec = run([lake, "build", module], self.work, self.limits, self._spec())
+                self._log(f"build-candidate-{module}", rec)
+                state = outcome.map_exit("lean-build", rec.exit_code, rec.reason, prof.exit_table("lean-build"))
+                if state != "accepted":
+                    build_state = state
+                    self._all_targets("lean-build", state, rec, lake, diagnostic=f"lake build {module}: {rec.reason or rec.exit_code}")
+                    break
+        self.evidence.invocation["setup_json_reaped"] = {"files": reaper.files, "bytes": reaper.bytes, "refused": reaper.refused}
         if build_state == "accepted":
             self._all_targets("lean-build", "accepted", rec, lake)
         for module in candidate_modules:
@@ -247,9 +418,34 @@ class GateRun:
             self._inconclusive(f"protected build outputs modified during the candidate build: {tampered}")
             return self._finish()
 
-        # 6. the candidate export (the protected one was taken before the candidate build)
+        # 6. the candidate export (the protected one was taken before the candidate build), straight to disk
         self._export_module(candidate_modules[0], exporter_name, exporter, names, lean_path)
         self._candidate_export_file = self.run_dir / f"{candidate_modules[0]}.export.ndjson"
+
+        # 6b. initializer scan (red team r18). A candidate `initialize` block runs inside every later process that
+        # imports the module through the elaborator — the adapter and vacuity drivers, whose output the Gate records
+        # as evidence. The scan imports the candidate *without* loading environment extensions, so no initializer
+        # runs, and lists every declaration carrying an init attribute. When there is one (or the scan could not
+        # run), no driver imports the candidate: the export alone carries the logical ledger and the ledger audit
+        # marks the boundary.
+        # The scan imports the candidate modules but classifies by *tree*: `Solution.Helper` and every module under
+        # a source root are candidate code as much as `Solution` itself (red team r24).
+        self._initializers = self._run_init_scan(candidate_modules,
+                                                 candidate_modules + list(prof.doc["candidate"].get("source_roots", [])))
+        if self._initializers:
+            self.evidence.invocation["initializers"] = self._initializers
+        # 6c. adapter facts: the targets in full (module, axioms by `collectAxioms`, type_deps), and every declaration
+        # of the candidate's environment with an execution boundary the export cannot show (`implemented_by`,
+        # `extern`). Asking about the targets' whole closure by name does not scale (a 61.6 GB export closes over
+        # 1.47 million declarations); the export index follows the marked declarations to the targets instead.
+        if self._initializers == []:
+            self._candidate_facts = self._run_adapter(candidate_modules, list(prof.target_names), "adapter-candidate",
+                                                      scan_marks=True)
+        self._protected_facts = self._run_adapter(protected_modules, list(prof.target_names), "adapter-protected")
+        self._marked = _marked_names(self._candidate_facts)
+
+        # 6d. the candidate export, read from disk: ledgers of every declaration, the marked ones followed through it
+        self._index_export(candidate_modules[0], exporter_name, exporter, self._marked)
         cand_export = self._exports[candidate_modules[0]]
         prot_export = self._exports[protected_modules[0]]
         self.evidence.export_well_formed = cand_export.well_formed and prot_export.well_formed
@@ -265,22 +461,6 @@ class GateRun:
                 self.evidence.targets_present.append(t["name"])
             self._result("target-exists", t["name"], "accepted" if present else ("rejected" if cand_export.well_formed else "not-run"), None,
                          diagnostic="" if present else (f"{t['name']} not a {t['kind']} in the export" if cand_export.well_formed else "export unusable"))
-
-        # adapter facts for both modules (module attribution, type_deps, execution boundaries)
-        closure_names = sorted(set().union(*(cand_export.closure([t]) for t in prof.target_names)) | set(prof.target_names)) \
-            if cand_export.well_formed else list(prof.target_names)
-        # 6b. initializer scan (red team r18). A candidate `initialize` block runs inside every later process that
-        # imports the module through the elaborator — the adapter and vacuity drivers, whose output the Gate records
-        # as evidence. The scan imports the candidate *without* loading environment extensions, so no initializer
-        # runs, and lists every declaration carrying an init attribute. When there is one (or the scan could not
-        # run), no driver imports the candidate: the export alone carries the logical ledger and the ledger audit
-        # marks the boundary.
-        self._initializers = self._run_init_scan(candidate_modules)
-        if self._initializers:
-            self.evidence.invocation["initializers"] = self._initializers
-        if self._initializers == []:
-            self._candidate_facts = self._run_adapter(candidate_modules, closure_names, "adapter-candidate")
-        self._protected_facts = self._run_adapter(protected_modules, list(prof.target_names), "adapter-protected")
 
         # 7./8. run the configured checkers through the selected backend
         from .backends.base import select as select_backend
@@ -299,20 +479,37 @@ class GateRun:
         return self._finish()
 
     def _export_module(self, module: str, exporter_name: str, exporter: str, names: list[str], lean_path: str) -> None:
-        """Export one built module with the pinned exporter; parse it; record digest and exporter state."""
-        prof = self.profile
-        rec = run([exporter, module, "--", *names], self.work, self.limits,
-                  self._spec(env={"LEAN_PATH": lean_path, "LEAN_SYSROOT": self.manifest.toolchain_root}))
-        self._log(f"export-{module}", rec)
+        """Export one built module with the pinned exporter, straight to a file in the run directory: an export can be
+        tens of gigabytes and never passes through memory. `_index_export` reads it."""
         path = self.run_dir / f"{module}.export.ndjson"
-        path.write_text(rec.stdout, encoding="utf-8")
-        self.evidence.export_digests[module] = digest_bytes(rec.stdout.encode("utf-8"))
+        rec = run([exporter, module, "--", *names], self.work, self.limits,
+                  self._spec(env={"LEAN_PATH": lean_path, "LEAN_SYSROOT": self.manifest.toolchain_root}), stdout_path=path)
+        self._log(f"export-{module}", rec)
+        self._export_runs[module] = rec
+
+    def _index_export(self, module: str, exporter_name: str, exporter: str, marked=()) -> None:
+        """Read one export from disk in two passes (`export_stream`): its digest, its well-formedness and the ledgers
+        of every declaration, following ``marked`` declarations through it. Records the exporter's state and what
+        reading the export cost, as a step of its own."""
+        prof = self.profile
+        rec = self._export_runs[module]
+        path = self.run_dir / f"{module}.export.ndjson"
         state = outcome.map_exit(exporter_name, rec.exit_code, rec.reason, prof.exit_table(exporter_name) or {"0": "accepted"})
-        parsed = export_mod.parse(rec.stdout, prof.doc["exporter"]["format_version"]) if state == "accepted" else export_mod.Export()
+        started = time.monotonic()
+        index = ExportIndex.scan(path, prof.doc["exporter"]["format_version"], marked=marked)
+        seconds = round(time.monotonic() - started, 4)
         if state != "accepted":
-            parsed.errors.append(f"exporter {state}: {rec.reason or rec.exit_code}")
-        self._exports[module] = parsed
-        self._result("exporter", module, state, rec, exporter, diagnostic="; ".join(parsed.errors[:3]),
+            index.errors.append(f"exporter {state}: {rec.reason or rec.exit_code}")
+        self._exports[module] = index
+        self.evidence.export_digests[module] = index.digest
+        self._log(f"index-{module}", ProcessRecord(["qed_leaf.gate.export_stream", path.name], 0 if index.well_formed else 1,
+                                                    None, "", "; ".join(index.errors[:3]), seconds))
+        self.evidence.invocation.setdefault("exports", {})[module] = {
+            "bytes": index.size, "records": index.records, "declarations": len(index.decls),
+            "expressions": index.expressions, "node_visits": index.node_visits,
+            "later_references": index.later_references, "unresolved_references": index.unresolved_references,
+            "marked": len(marked), "seconds": seconds}
+        self._result("exporter", module, state, rec, exporter, diagnostic="; ".join(index.errors[:3]),
                      input_digest=self.evidence.olean_digests.get(module, ""))
 
     # ---- in-house statement checks (Tier 2 #14-#16) ------------------------------------
@@ -320,14 +517,25 @@ class GateRun:
         prof = self.profile
         prot_name = prof.doc["protected"]["modules"][0]
         cand_name = prof.doc["candidate"]["modules"][0]
-        prot, cand = self._exports.get(prot_name), self._exports.get(cand_name)
-        if prot is None or cand is None or not prot.well_formed or not cand.well_formed:
+        prot_index, cand_index = self._exports.get(prot_name), self._exports.get(cand_name)
+        if prot_index is None or cand_index is None or not prot_index.well_formed or not cand_index.well_formed:
             for c in ("statement-match", "definition-hole", "protected-audit"):
                 if prof.checker(c) is not None:
                     self._all_targets(c, "not-run", None, diagnostic="exports unusable")
             return
         holes = {t["name"]: bool(t.get("hole", False)) for t in prof.targets if t["kind"] == "definition"}
         prot_facts = {f["name"]: f for f in (self._protected_facts or [])}
+        # what the comparison reads, and only that, read back from each export: the targets, the holes, and every
+        # protected local declaration a target's statement depends on (an inductive brings its constructors)
+        compared = set(prof.target_names) | set(holes)
+        for name in prof.target_names:
+            compared.update((prot_facts.get(name) or {}).get("type_deps", []))
+        prot, cand = prot_index.project(compared), cand_index.project(compared)
+        if not prot.well_formed or not cand.well_formed:
+            for c in ("statement-match", "definition-hole", "protected-audit"):
+                if prof.checker(c) is not None:
+                    self._all_targets(c, "not-run", None, diagnostic="; ".join((prot.errors + cand.errors)[:3]))
+            return
         strict = bool(prof.doc["protected"].get("strict_closure", False))
         prot_module_sorry = sorted(n for n, f in prot_facts.items()
                                    if "sorryAx" in f.get("axioms", []) and n not in prof.target_names
@@ -347,8 +555,15 @@ class GateRun:
                 deps = [d for d in deps if d != name and d in prot.decls]
                 rows = []
                 for d in deps:
-                    ok, why = export_mod.compare_definition(prot, cand, d, holes.get(d, False)) \
-                        if prot.decls[d].kind in ("def", "opaque") else export_mod.compare_statement(prot, cand, d, "theorem" if prot.decls[d].kind == "thm" else "definition")
+                    kind = prot.decls[d].kind
+                    if kind in ("def", "opaque"):
+                        ok, why = export_mod.compare_definition(prot, cand, d, holes.get(d, False))
+                    elif kind == "thm":
+                        ok, why = export_mod.compare_statement(prot, cand, d, "theorem")
+                    else:
+                        # an inductive type, a constructor, a recursor, a quotient primitive or an axiom the
+                        # statement depends on: restated identically, constructors included
+                        ok, why = export_mod.compare_declaration(prot, cand, d)
                     rows.append({"name": d, "ok": ok, "detail": why, "hole": holes.get(d, False)})
                 state = "accepted" if all(r["ok"] for r in rows) else "rejected"
                 self._result("definition-hole", name, state, None,
@@ -356,7 +571,8 @@ class GateRun:
                              or (f"{len(rows)} protected declaration(s) restated identically" if rows else "no local dependencies"),
                              facts={"declarations": rows})
             if prof.checker("protected-audit") is not None:
-                type_axioms = prot.type_ledger(name) if name in prot.decls else []
+                # the type ledger closes over the whole protected export: the index, never the projection
+                type_axioms = prot_index.type_ledger(name) if name in prot_index.decls else []
                 bad = [a for a in type_axioms if not self._axiom_permitted(name, a)[0]]
                 present = name in prot.decls and prot.decls[name].kind in (("thm",) if t["kind"] == "theorem" else ("def", "opaque"))
                 state = "rejected" if (bad or not present or (strict and prot_module_sorry)) else "accepted"
@@ -373,6 +589,8 @@ class GateRun:
         chk = prof.checker("leanchecker")
         if chk is None:
             return
+        if chk.get("mode") == "per-module":
+            return self._run_replay(chk, candidate_modules)
         binary = str(Path(self.toolchain_bin, "leanchecker"))
         lake = str(Path(self.toolchain_bin, "lake"))
         worst = "accepted"
@@ -386,6 +604,69 @@ class GateRun:
                 worst = state
                 break
         self._all_targets("leanchecker", worst, last, binary, input_digest=self.evidence.olean_digests.get(candidate_modules[0], ""))
+
+    def _run_replay(self, chk: dict, candidate_modules: list[str]) -> None:
+        """The `leanchecker` row in ``mode: per-module``: Lean's kernel replays every module of the candidate's import
+        closure, each module's own declarations against the environment of its imports (`qed_leaf/Replay.lean`,
+        `leanchecker`'s `replayFromImports`). The modules are dealt round-robin to ``jobs`` processes, each replaying
+        its share one module at a time. `leanchecker --fresh` rebuilds the whole closure in one process instead: on the
+        Riemann Hypothesis development (1,379,174 declarations) that reached the 1.1 TB address-space cap after 8 h
+        (cluster job 14608). The from-scratch check of the closure is the export-based checkers' (con-leche)."""
+        jobs = max(1, int(chk.get("jobs", 1)))
+        lean = str(Path(self.toolchain_bin, "lean"))
+        lake = str(Path(self.toolchain_bin, "lake"))
+        digest = self.evidence.olean_digests.get(candidate_modules[0], "")
+        if not self._install_adapter("QEDLeafAdapterReplay", PACKAGE_ROOT / "Replay.lean", "replay"):
+            self._all_targets("leanchecker", "crash", None, lean, diagnostic="the replay driver did not compile", input_digest=digest)
+            return
+        driver = self.work / "QEDLeafReplay.lean"
+        driver.write_text("import Lean\nimport QEDLeafAdapterReplay\n\nqed_leaf_replay\n", encoding="utf-8")
+
+        # The shards' memory is uneven: on the RH development most finished in a few GB while five climbed past
+        # 150-300 GB and the node ran out (job 16762). The governor pauses the lightest shards while MemAvailable is
+        # below its low watermark and resumes them above the high one (memgov.py); the schedule changes, the judgement
+        # does not. QEDLEAF_MEM_LOW_MB / QEDLEAF_MEM_HIGH_MB override the defaults (a tenth of the node, twice that).
+        low, high = default_watermarks(meminfo().get("MemTotal", 0), self.env)
+        governor_log = self.run_dir / "replay-governor.log"
+        governor = MemoryGovernor(low, high, log=lambda line: _append_line(governor_log, line))
+
+        def drive(step: str, args_file: str, args: dict) -> tuple[ProcessRecord, dict | None]:
+            (self.work / args_file).write_text(json.dumps(args), encoding="utf-8")
+            try:
+                rec = run([lake, "env", lean, "-M", str(self.limits.memory_mb), driver.name], self.work, self.limits,
+                          self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file}),
+                          on_start=lambda proc: governor.register(step, proc.pid))
+            finally:
+                governor.unregister(step)
+            self._log(step, rec)
+            lines = [ln.removeprefix(REPLAY_MARKER + "=") for ln in rec.stdout.splitlines() if ln.startswith(REPLAY_MARKER + "=")]
+            if rec.exit_code != 0 or rec.reason or len(lines) != 1:
+                return rec, None
+            try:
+                out = json.loads(lines[0])
+            except json.JSONDecodeError:
+                return rec, None
+            return rec, out if isinstance(out, dict) else None
+
+        rec, out = drive("replay-closure", "qedleaf-replay-closure.json", {"closure_of": list(candidate_modules)})
+        modules = out.get("closure") if out else None
+        if not isinstance(modules, list) or not modules:
+            self._all_targets("leanchecker", _failed_state(rec), rec, lean, diagnostic="the import closure could not be listed",
+                              input_digest=digest)
+            return
+        shards = [modules[i::jobs] for i in range(min(jobs, len(modules)))]
+        governor.start()
+        try:
+            with ThreadPoolExecutor(max_workers=len(shards)) as pool:
+                results = list(pool.map(lambda i: drive(f"replay-{i:03d}", f"qedleaf-replay-{i:03d}.json", {"modules": shards[i]}),
+                                        range(len(shards))))
+        finally:
+            governor.stop()
+        state, diagnostic, facts = replay_verdict(len(modules), [(r, o) for r, o in results])
+        facts.update({"mode": "per-module", "processes": len(shards), "governor": governor.facts()})
+        with self._lock:
+            self.evidence.invocation["replay"] = facts
+        self._all_targets("leanchecker", state, results[-1][0], lean, diagnostic=diagnostic, input_digest=digest, facts=facts)
 
     def _run_con_leche(self, export_file: Path, export_digest: str) -> None:
         prof = self.profile
@@ -420,10 +701,21 @@ class GateRun:
         file (nanoda) declares ``config``: the Gate writes it, with the placeholders filled, next to the export
         and offers its path as ``{config}``."""
         cand = self.profile.doc["candidate"]["modules"][0]
+        lib = str(self.work / ".lake" / "build" / "lib" / "lean") if self.work else ""
+        toolchain = self.manifest.toolchain_root if self.manifest else ""
+        deps = [d["olean_root"] for d in (self.manifest.dependencies if self.manifest else []) if d.get("olean_root")]
         subst = {"{export}": str(self._candidate_export_file or ""), "{module}": cand,
-                 "{lib}": str(self.work / ".lake" / "build" / "lib" / "lean") if self.work else "",
-                 "{toolchain}": self.manifest.toolchain_root if self.manifest else "",
-                 "{work}": str(self.work or "")}
+                 "{lib}": lib,
+                 "{toolchain}": toolchain,
+                 "{work}": str(self.work or ""),
+                 # the platform's search-path separator, for LEAN_PATH / PATH / LD_LIBRARY_PATH templates
+                 "{pathsep}": os.pathsep,
+                 # the olean roots of the pinned dependencies, and the whole search path a kernel replaying the
+                 # workspace's .olean files needs: the workspace build, every pinned dependency, the toolchain.
+                 # Without the dependencies such a kernel cannot load a module that imports one (first cluster
+                 # rehearsal: leanchecker-paranoid exit 1 in 2.7 s on a Mathlib candidate). No empty entries.
+                 "{deps}": os.pathsep.join(deps),
+                 "{lean_path}": os.pathsep.join(p for p in [lib, *deps, f"{toolchain}/lib/lean" if toolchain else ""] if p)}
         if isinstance(chk.get("config"), dict):
             path = self.run_dir / f"kernel-{chk['name']}.json"
             path.write_text(json.dumps(self._fill(chk["config"], subst), indent=1), encoding="utf-8")
@@ -434,31 +726,59 @@ class GateRun:
         """Substitute the placeholders an external kernel's pinned argument template may use."""
         return self._fill(list(chk.get("args", ["{export}"])), self._kernel_subst(chk))
 
+    def kernel_rows(self) -> list[dict]:
+        return [chk for chk in self.profile.doc["checkers"] if chk.get("role") == "kernel"]
+
     def _run_external_kernels(self) -> None:
         """Independent kernels replay the candidate: from the export (nanoda, con-leche style) or from the
         workspace's .olean files (lean4lean, ``cwd: work`` with ``env.LEAN_PATH``). Each is its own row, and any
-        rejection of a kernel-accepted candidate is a recorded disagreement (Tier 4 #22)."""
+        rejection of a kernel-accepted candidate is a recorded disagreement (Tier 4 #22). One after another; the
+        standalone backend runs them side by side through `run_concurrently` and judges disagreements afterwards."""
+        for chk in self.kernel_rows():
+            self._note_kernel_disagreement(*self._run_external_kernel(chk))
+
+    def _run_external_kernel(self, chk: dict) -> tuple[str, str, str]:
+        """Run one kernel row and record its cells; returns ``(checker, state, diagnostic)`` for the disagreement
+        judgement, which must wait until the replay it is compared with has run."""
         prof = self.profile
-        for chk in prof.doc["checkers"]:
-            if chk.get("role") != "kernel":
-                continue
-            name = chk["name"]
-            binary = self.manifest.path(name)
-            if not binary:
-                self._all_targets(name, "not-run", None, diagnostic=f"{name} not provisioned")
-                continue
-            subst = self._kernel_subst(chk)
-            env = {"PATH": "/usr/bin:/bin", "HOME": "/", **self._fill(dict(chk.get("env", {})), subst)}
-            cwd = self.work if chk.get("cwd") == "work" and self.work else self.run_dir
-            rec = run([binary, *self._fill(list(chk.get("args", ["{export}"])), subst)], cwd, self.limits,
-                      SandboxSpec(readable=[str(self.run_dir), str(self.work)], writable=[],
-                                  executable=[str(Path(binary).parent), self.manifest.toolchain_root],
-                                  env=env, mechanism=prof.doc["sandbox"]["mechanism"]))
-            self._log(f"kernel-{name}", rec)
-            state = outcome.map_exit(name, rec.exit_code, rec.reason, chk["exit_codes"])
-            diag = (rec.stdout + rec.stderr).strip().splitlines()[-1][:300] if (rec.stdout + rec.stderr).strip() else ""
-            self._all_targets(name, state, rec, binary, diagnostic=diag,
-                              input_digest=self.evidence.export_digests.get(prof.doc["candidate"]["modules"][0], ""))
+        name = chk["name"]
+        binary = self.manifest.path(name)
+        if not binary:
+            self._all_targets(name, "not-run", None, diagnostic=f"{name} not provisioned")
+            return name, "not-run", ""
+        subst = self._kernel_subst(chk)
+        env = {"PATH": "/usr/bin:/bin", "HOME": "/", **self._fill(dict(chk.get("env", {})), subst)}
+        cwd = self.work if chk.get("cwd") == "work" and self.work else self.run_dir
+        # the pinned dependency trees are readable (never writable), as for the build: the workspace only links
+        # to them, and a kernel replaying its .olean files loads their modules
+        deps = sorted({d[k] for d in self.manifest.dependencies for k in ("package_dir", "olean_root") if d.get(k)})
+        # an advisory row is the first process the kernel kills when the node runs out of memory, so that a required
+        # checker is not (cluster job 14608: the node's memory ran out with four checkers side by side)
+        rec = run([binary, *self._fill(list(chk.get("args", ["{export}"])), subst)], cwd, self.limits,
+                  SandboxSpec(readable=[str(self.run_dir), str(self.work), *deps], writable=[],
+                              executable=[str(Path(binary).parent), self.manifest.toolchain_root],
+                              env=env, mechanism=prof.doc["sandbox"]["mechanism"]),
+                  oom_score_adj=None if chk.get("required") else 1000)
+        self._log(f"kernel-{name}", rec)
+        state = outcome.map_exit(name, rec.exit_code, rec.reason, chk["exit_codes"])
+        diag = (rec.stdout + rec.stderr).strip().splitlines()[-1][:300] if (rec.stdout + rec.stderr).strip() else ""
+        self._all_targets(name, state, rec, binary, diagnostic=diag,
+                          input_digest=self.evidence.export_digests.get(prof.doc["candidate"]["modules"][0], ""))
+        return name, state, diag
+
+    def _note_kernel_disagreement(self, checker: str, state: str, diagnostic: str) -> None:
+        """A kernel row (`role: kernel`, or `lake-paranoid`) that rejects a target the Lean kernel path accepted is
+        a recorded disagreement: the policy reads the flag, so it blocks `passed` whether or not the row is required,
+        and the certificate names the checker. A crash, an unsupported feature or a row that did not run is not a
+        disagreement: a required row then leaves the run incomplete (inconclusive), an advisory row is recorded only."""
+        if state != "rejected":
+            return
+        replay = "leanchecker" if self.profile.checker("leanchecker") is not None else "lean-build"
+        with self._lock:
+            for t in self.profile.target_names:
+                if self.evidence.cell(replay, t) == "accepted":
+                    self.evidence.disagreement = True
+                    self.evidence.disagreements.append({"target": t, "kind": "kernel", "checker": checker, "diagnostic": diagnostic})
 
     def _install_adapter(self, module: str, source_file: Path, step: str) -> bool:
         """Compile a QED_LEAF adapter as its own module (it imports only `Lean`) into the workspace's library
@@ -510,20 +830,25 @@ class GateRun:
             self._inconclusive(f"{step} output is not JSON")
             return None
 
-    def _run_adapter(self, modules: list[str], names: list[str], step: str = "adapter") -> list[dict] | None:
+    def _run_adapter(self, modules: list[str], names: list[str], step: str = "adapter", scan_marks: bool = False) -> list[dict] | None:
+        """Lean's view of ``modules`` and ``names``; with ``scan_marks`` also a short row for every declaration of the
+        environment that carries `implemented_by` or `extern` (``mark_only``)."""
         facts = self._lean_driver("QEDLeafAudit" + ("Protected" if step.endswith("protected") else ""), "QEDLeafAdapterExtract",
                                   PACKAGE_ROOT / "Extract.lean", "qed_leaf_extract", modules,
-                                  {"modules": list(modules), "names": list(names)}, "QED_LEAF_FACTS", step)
+                                  {"modules": list(modules), "names": list(names), "scan_marks": scan_marks},
+                                  "QED_LEAF_FACTS", step)
         if facts is None:
             return None
         (self.run_dir / f"{step}.facts.json").write_text(json.dumps(facts, indent=1), encoding="utf-8")
         return facts
 
-    def _run_init_scan(self, modules: list[str]) -> list[dict] | None:
+    def _run_init_scan(self, modules: list[str], roots: list[str] | None = None) -> list[dict] | None:
         """List the candidate's `[init]` declarations without executing any of them (the driver imports only the
-        adapter; the adapter imports the candidate with `loadExts := false`). None when the scan did not run."""
+        adapter; the adapter imports `modules` with `loadExts := false`). A declaration is the candidate's when its
+        module is one of `roots` or lies under one (`Root.…`). None when the scan did not run."""
         rows = self._lean_driver("QEDLeafInitScan", "QEDLeafAdapterInitScan", PACKAGE_ROOT / "InitScan.lean",
-                                 "qed_leaf_initscan", [], {"modules": list(modules)}, "QED_LEAF_INIT", "init-scan")
+                                 "qed_leaf_initscan", [], {"modules": list(modules), "roots": list(roots or modules)},
+                                 "QED_LEAF_INIT", "init-scan")
         if not isinstance(rows, list):
             return None
         rows = [r for r in rows if isinstance(r, dict) and r.get("name")]
@@ -553,11 +878,23 @@ class GateRun:
                          diagnostic="hypotheses prove False (vacuous statement)" if contradictory else "hypotheses consistent under bounded automation",
                          facts=row)
 
-    def _audit_ledgers(self, exp: export_mod.Export, modules: list[str]) -> None:
+    def _audit_ledgers(self, exp: ExportIndex, modules: list[str]) -> None:
         prof = self.profile
         permitted_ex = set(prof.doc["permitted_execution_boundaries"])
         facts = self._candidate_facts
+        if facts is None and not self._initializers:
+            # the Lean adapter did not run (the initializer scan or the adapter itself failed), so the execution
+            # ledger is unknown: `implemented_by` and `extern` are attributes only the adapter sees. Fail closed:
+            # the required ledger-audit row stays not-run, which the policy turns into inconclusive. (A candidate
+            # that *declares* initializers skips the adapter on purpose; its ledger carries them and is audited.)
+            # Until 2026-11-28 this read `self._initializers is None`, which let an adapter failure after a clean
+            # initializer scan through to an audit of the export alone.
+            self._all_targets("ledger-audit", "not-run", None,
+                              diagnostic="execution ledger unavailable: the Lean adapter did not run (initializer scan or adapter failed)")
+            return
         by_name = {f["name"]: f for f in facts} if facts is not None else {}
+        # the toolchain's own boundaries the export reaches: reported, not policed (one list for the release)
+        core = sorted({m for row in (facts or []) if _is_core(row) and row["name"] in exp.decls for m in _lean_marks(row)})
         for t in prof.target_names:
             entry = {"logical": [], "execution": []}
             logical_export = exp.logical_ledger(t) if (exp.well_formed and t in exp.decls) else None
@@ -571,30 +908,23 @@ class GateRun:
                 self._result("ledger-audit", t, "crash", None, diagnostic=f"export-derived axioms {logical_export} != Lean collectAxioms {logical_lean}")
                 continue
             entry["logical"] = logical_export if logical_export is not None else logical_lean
-            execution = set(exp.execution_ledger(t)) if exp.well_formed and t in exp.decls else set()
+            in_export = exp.well_formed and t in exp.decls
+            # the export's view: `unsafe` and `partial` declarations reachable from the target
+            execution = set(exp.execution_ledger(t)) if in_export else set()
             # an initializer is module-level: it runs for every consumer of the release, whichever target they use
             execution.update(f"initializer:{row['name']}" for row in (self._initializers or []))
-            reach = exp.closure([t]) if exp.well_formed and t in exp.decls else {t}
-            core = []
-            for name in reach:
-                f = by_name.get(name)
-                if not f:
-                    continue
-                marks = []
-                if f.get("implemented_by"):
-                    marks.append(f"implemented_by:{name}->{f['implemented_by']}")
-                if f.get("extern"):
-                    marks.append(f"extern:{name}")
-                if f.get("unsafe"):
-                    marks.append(f"unsafe:{name}")
-                if f.get("partial"):
-                    marks.append(f"partial:{name}")
-                if not marks:
-                    continue
-                if str(f.get("module", "")).split(".")[0] in CORE_MODULE_PREFIXES:
-                    core.extend(marks)          # part of the pinned toolchain's trust; reported, not policed
-                else:
-                    execution.update(marks)
+            # Lean's view: the declarations the adapter found with `implemented_by` or `extern` (non-core), each
+            # followed through the export to exactly the targets that reach it; the target's own row as well
+            reached = set(exp.lean_marked(t)) if in_export else set()
+            if t in by_name and not _is_core(by_name[t]):
+                reached.add(t)
+            generated = set()
+            for name in reached:
+                if name in by_name:
+                    for mark in _lean_marks(by_name[name]):
+                        # the constructor-index implementation Lean generates for an inductive type, verified by the
+                        # adapter (`generatedCtorIdx`): reported with the core boundaries, not policed
+                        (generated if _is_generated_mark(by_name[name], mark) else execution).add(mark)
             entry["execution"] = sorted(execution)
             self.evidence.ledgers[t] = entry
             bad_ax = []
@@ -609,7 +939,8 @@ class GateRun:
             self._result("ledger-audit", t, state, None,
                          diagnostic=("; ".join(filter(None, [f"non-permitted axioms {bad_ax}" if bad_ax else "",
                                                              f"non-permitted execution boundaries {bad_ex}" if bad_ex else ""]))),
-                         facts={"core_execution_boundaries": sorted(set(core)), "closure_size": len(reach),
+                         facts={"core_execution_boundaries": core, "generated_execution_boundaries": sorted(generated),
+                                "export_declarations": len(exp.decls),
                                 "initializers": [row["name"] for row in (self._initializers or [])],
                                 "adapter_facts": facts is not None})
 
@@ -676,12 +1007,12 @@ class GateRun:
             cert_id = Store(self.output_dir).put("certificates", certificate)
             effective = "inconclusive"
             assurance = "unsigned-local"
+        # the Gate's own refusal (artifact refused, tampering, build failure) comes first: the policy's reasons only
+        # restate the flags it derived from the evidence. The summary keeps eight; the certificate has them all.
+        reasons = list(ev.environment_problems) + [r for r in decision.get("reasons", []) if r not in ev.environment_problems]
         summary = {"status": effective, "certificate": cert_id, "assurance": assurance,
                    "path": str(self.output_dir / "certificates" / f"{cert_id}.json"), "run_dir": str(self.run_dir),
-                   # the Gate's own refusal (artifact refused, tampering, build failure) comes first: the policy's
-                   # reasons only restate the flags it derived from the evidence
-                   "reasons": (list(ev.environment_problems)
-                               + [r for r in decision.get("reasons", []) if r not in ev.environment_problems])[:8],
+                   "reasons": reasons[:8], "reasons_omitted": max(0, len(reasons) - 8),
                    "authority": decision.get("authority"),
                    "isolation": ev.isolation}
         (self.run_dir / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")

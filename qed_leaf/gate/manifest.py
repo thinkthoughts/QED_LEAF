@@ -25,9 +25,9 @@ from pathlib import Path
 
 from ..sandbox import landlock
 from .hashing import digest_file, digest_tree, is_dependency_artifact
-from .profile import Profile
+from .profile import BASE_TOOLCHAIN_BINARIES, Profile, toolchain_binaries
 
-TOOLCHAIN_BINARIES = ("lean", "lake", "leanchecker")
+TOOLCHAIN_BINARIES = BASE_TOOLCHAIN_BINARIES   # a profile's `kind: toolchain` checkers and exporter add to these
 IS_WINDOWS = sys.platform.startswith("win")
 
 
@@ -154,6 +154,8 @@ def build(profile: Profile, env: dict | None = None) -> ToolManifest:
     env = dict(os.environ if env is None else env)
     manifest = ToolManifest()
     pinned = profile.doc["binaries"]
+    # lean, lake, leanchecker, and whatever the profile declares bundled with the toolchain (keyed by checker name)
+    toolchain_bins = toolchain_binaries(profile.doc)
 
     root, problem = resolve_toolchain_root(profile, env)
     if problem:
@@ -161,11 +163,11 @@ def build(profile: Profile, env: dict | None = None) -> ToolManifest:
     else:
         manifest.toolchain_root = root
         bin_dir = Path(root, "bin")
-        for name in TOOLCHAIN_BINARIES:
-            path = _executable(bin_dir / name)
-            entry = {"path": str(path or bin_dir / name), "kind": "toolchain"}
+        for name, exe in toolchain_bins.items():
+            path = _executable(bin_dir / exe)
+            entry = {"path": str(path or bin_dir / exe), "kind": "toolchain", "executable": exe}
             if path is None:
-                manifest.problems.append(f"missing-binary: {name} not in {bin_dir}")
+                manifest.problems.append(f"missing-binary: {name} ({exe}) not in {bin_dir}")
                 entry["sha256"] = None
             else:
                 entry["sha256"] = digest_file(path)
@@ -194,7 +196,7 @@ def build(profile: Profile, env: dict | None = None) -> ToolManifest:
                                          f"{profile.doc['capabilities'][key]}")
 
     for name, spec in pinned.items():
-        if name in TOOLCHAIN_BINARIES:
+        if name in toolchain_bins:
             continue
         path = resolve_tool(name, env)
         entry = {"path": path, "kind": "standalone", "expected": spec["sha256"]}

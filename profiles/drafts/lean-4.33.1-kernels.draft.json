@@ -2,7 +2,7 @@
   "schema": "qedleaf-profile/1",
   "id": "lean-4.33.1-kernels",
   "version": 1,
-  "description": "The conleche-pilot profile plus two independent kernels as role: kernel checkers: nanoda (Rust) replays the candidate export, lean4lean (Lean) replays the candidate module from the workspace's .olean files. Both are advisory (required: false) until a pilot passes in CI; a rejection of a kernel-accepted candidate is a recorded disagreement, never a pass.",
+  "description": "The conleche-pilot profile plus two independent kernels as role: kernel checkers: nanoda (Rust) replays the candidate export, lean4lean (Lean) replays the candidate module from the workspace's .olean files. Both are advisory (required: false) until a pilot passes in CI; a rejection of a kernel-accepted candidate is a recorded disagreement, never a pass. con-ron (Rust port of con-leche, verified core) replays the export as a third kernel row.",
   "assurance_level": "standard",
   "toolchain": {
     "name": "leanprover/lean4:v4.33.1",
@@ -154,7 +154,7 @@
       ],
       "cwd": "work",
       "env": {
-        "LEAN_PATH": "{lib}:{toolchain}/lib/lean",
+        "LEAN_PATH": "{lean_path}",
         "LEAN_SYSROOT": "{toolchain}"
       },
       "exit_codes": {
@@ -168,6 +168,30 @@
         "note": "master pins leanprover/lean4:v4.33.0-rc2; built with elan override v4.33.1"
       },
       "input": "the workspace's .olean files (LEAN_PATH)"
+    },
+    {
+      "name": "con-ron",
+      "required": false,
+      "kind": "standalone",
+      "role": "kernel",
+      "args": [
+        "--verified",
+        "--jobs=2",
+        "{export}"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "unsupported",
+        "3": "crash"
+      },
+      "contract": "con-ron --verified --jobs=2 <export>: con-leche's exit codes, the Lean Kernel Arena's contract: 0 accepted, 1 rejected, 2 declined (an axiom it does not recognise; inconclusive, never a rejection), 3 usage/malformed/internal (crash). A failed allocation aborts (SIGABRT), so memory exhaustion is never read as a rejection.",
+      "source": {
+        "repo": "https://github.com/leanprover/con-ron",
+        "commit": "ed86414",
+        "note": "con-leche ported to Rust (Lean FRO); the commit the Lean Kernel Arena measured, 2026-10-24; built with cargo build --release -p con-ron, no Lean toolchain of its own"
+      },
+      "input": "lean4export NDJSON, format 3.1.0"
     }
   ],
   "binaries": {
@@ -195,6 +219,10 @@
     "lean4lean": {
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "source": "lake build lean4lean at 67f63b0 with elan override v4.33.1"
+    },
+    "con-ron": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "scripts/provision-tools.sh --kernels (cargo)"
     }
   },
   "sandbox": {

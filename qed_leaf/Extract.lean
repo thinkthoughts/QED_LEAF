@@ -101,10 +101,29 @@ partial def closureOf (env : Environment) (root : Expr) : Array Name × Array Na
     | none => pure ()
   return (names.qsort (·.toString < ·.toString), axioms.qsort (·.toString < ·.toString))
 
+/-- Whether `name` → `impl` is the `implemented_by` pair Lean itself generates for an inductive type's constructor
+index (`Lean/Meta/Constructions/CtorIdx.lean`, Lean 4.37): `T.ctorIdx`, an ordinary definition by `casesOn` that the
+kernel checks, implemented in compiled code by `T.ctorIdx._impl`, an unsafe definition that reads the runtime tag.
+Verified, not assumed from the name: `T` is an inductive type, and the implementation's value names nothing but
+`getObjTagNat` and what its own type names. A hand-written look-alike with any other body is not generated (cluster
+job 14608 met 27 of the generated ones on the Riemann Hypothesis development, which a strict execution audit refused). -/
+def generatedCtorIdx (env : Environment) (name impl : Name) : Bool :=
+  match name with
+  | .str ind "ctorIdx" =>
+    (env.find? ind).any (·.isInductive) && impl == Name.str name "_impl" &&
+    match env.find? impl with
+    | some (.defnInfo v) =>
+      let used := v.value.getUsedConstants
+      let allowed := v.type.getUsedConstants
+      v.safety == .unsafe && used.contains `getObjTagNat &&
+        used.all fun c => c == `getObjTagNat || allowed.contains c
+    | _ => false
+  | _ => false
+
 end QEDLeafExtract
 
 open Lean Elab Command in
-def qedLeafExtract (modules : List String) (extraNames : List String) : CommandElabM Unit := do
+def qedLeafExtract (modules : List String) (extraNames : List String) (scanMarks : Bool := false) : CommandElabM Unit := do
   let env ← getEnv
   let mut rows : Array Json := #[]
   let wanted : List Name := extraNames.map String.toName
@@ -162,15 +181,37 @@ def qedLeafExtract (modules : List String) (extraNames : List String) : CommandE
       ("type_axioms", toJson (typeClosure.2.map Name.toString)),
       ("type_deps", toJson ((typeClosure.1.filter isLocal).map Name.toString)),
       ("implemented_by", toJson (implBy.map Name.toString)),
+      ("generated", toJson (implBy.any (QEDLeafExtract.generatedCtorIdx env name ·))),
       ("unsafe_rec", toJson (partialImpl.map Name.toString)),
       ("extern", toJson isExt), ("unsafe", toJson isUnsafe),
       ("partial", toJson isPartial), ("safety", toJson safety)]
+  -- a hash set: the names asked about can be many, and the environment holds millions of constants
+  let wantedSet : NameSet := wanted.foldl (·.insert ·) {}
   for (name, ci) in env.constants.toList do
-    let inModule := match env.getModuleIdxFor? name with
-      | some idx => modules.contains env.header.moduleNames[idx.toNat]!.toString
-      | none => false
-    if inModule || wanted.contains name then
+    let modName : String := match env.getModuleIdxFor? name with
+      | some idx => env.header.moduleNames[idx.toNat]!.toString
+      | none => "<current>"
+    let inModule := modules.contains modName
+    if inModule || wantedSet.contains name then
       rows := rows.push (← describe name ci)
+    else if scanMarks then
+      -- an execution boundary the export cannot show, anywhere in the environment: a short row, no axioms.
+      -- The Gate tracks these declarations through the export, so it learns which targets reach them.
+      let implBy := Compiler.implementedByAttr.getParam? env name
+      let isExt := isExtern env name
+      -- a `partial def` is an opaque constant linked to its code by *name* (`f._unsafe_rec`), with no attribute to
+      -- find it by: the scan needs the convention as much as `describe` does (red team r20; the scan missed it
+      -- from 2026-11-28 to 2026-11-29)
+      let isPartial := match ci, implBy with
+        | .opaqueInfo _, some impl => (env.find? impl).any (fun (c : ConstantInfo) => c.isUnsafe)
+        | .opaqueInfo _, none => env.contains (Compiler.mkUnsafeRecName name)
+        | _, _ => false
+      if implBy.isSome || isExt || isPartial then
+        rows := rows.push <| Json.mkObj [
+          ("name", toJson name.toString), ("module", toJson modName), ("mark_only", toJson true),
+          ("implemented_by", toJson (implBy.map Name.toString)), ("extern", toJson isExt),
+          ("generated", toJson (implBy.any (QEDLeafExtract.generatedCtorIdx env name ·))),
+          ("unsafe", toJson ci.isUnsafe), ("partial", toJson isPartial)]
   logInfo ("QED_LEAF_FACTS=" ++ (Json.arr rows).compress)
 
 /-!
@@ -199,7 +240,11 @@ syntax (name := qedLeafExtractCmd) "qed_leaf_extract" : command
 open Lean Elab Command in
 elab_rules : command
   | `(qed_leaf_extract) => do
-    let (modules, names) ← liftTermElabM do
+    let (modules, names, scanMarks) ← liftTermElabM do
       let j ← QEDLeafExtract.readArgs
-      return (← QEDLeafExtract.argStrings j "modules", ← QEDLeafExtract.argStrings j "names")
-    qedLeafExtract modules names
+      -- `scan_marks` is optional: without it, only the listed modules and names are described
+      let scan := match j.getObjValAs? Bool "scan_marks" with
+        | .ok b => b
+        | .error _ => false
+      return (← QEDLeafExtract.argStrings j "modules", ← QEDLeafExtract.argStrings j "names", scan)
+    qedLeafExtract modules names scanMarks

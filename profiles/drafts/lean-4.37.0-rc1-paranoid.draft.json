@@ -1,0 +1,362 @@
+{
+  "schema": "qedleaf-profile/1",
+  "id": "lean-4.37.0-rc1-paranoid",
+  "version": 1,
+  "description": "lean-4.37.0-rc1-kernels plus the toolchain's own `lake comparator --paranoid` as a required row: Lake's judge (statements on exported terms, permitted axioms, kernel replay) with unanimity of every bundled external checker, run inside the Gate's sandbox. Non-authoritative: its rejection of a candidate the in-house checks accepted is a recorded disagreement (inconclusive).",
+  "assurance_level": "standard",
+  "toolchain": {
+    "name": "leanprover/lean4:v4.37.0-rc1",
+    "lean_version": "4.37.0-rc1",
+    "lean_githash": "0b77e12952ad39077d80d8bd6b66d601f225c321",
+    "lake_version": "5.0.0-src+0b77e12"
+  },
+  "platform": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "exporter": {
+    "executable": "leanexport",
+    "kind": "toolchain",
+    "version": "3.1.0",
+    "format_version": "3.1.0",
+    "source": {
+      "note": "bundled with the toolchain (lean4export at the release's pin), the program `lake check` and `lake comparator` export with"
+    }
+  },
+  "checkers": [
+    {
+      "name": "lean-build",
+      "required": true,
+      "kind": "toolchain",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "leanchecker",
+      "required": true,
+      "kind": "toolchain",
+      "args": [
+        "--fresh"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "con-leche",
+      "required": true,
+      "kind": "toolchain",
+      "args": [
+        "--verified"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "unsupported",
+        "3": "crash"
+      },
+      "contract": "con-leche --verified --jobs=2 <export>: 0 accepted, 1 rejected, 2 unsupported feature (an axiom outside the three standard ones; inconclusive), 3 usage error (crash)",
+      "source": {
+        "note": "bundled with the toolchain"
+      },
+      "input": "leanexport NDJSON, format 3.1.0"
+    },
+    {
+      "name": "statement-match",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "definition-hole",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "protected-audit",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "ledger-audit",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "target-exists",
+      "required": true,
+      "kind": "internal",
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      }
+    },
+    {
+      "name": "leanchecker-paranoid",
+      "required": false,
+      "kind": "toolchain",
+      "role": "kernel",
+      "args": [
+        "--fresh",
+        "{module}"
+      ],
+      "cwd": "work",
+      "env": {
+        "LEAN_PATH": "{lean_path}",
+        "LEAN_SYSROOT": "{toolchain}"
+      },
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "contract": "leanchecker-paranoid --fresh <module>: the toolchain's replay checker in its paranoid configuration (the one `lake comparator --paranoid` runs); exit 0 accepted, 1 rejected. Measured 2026-11-07 on the 14 source fixtures at 4.35.0: accepts every kernel-valid one, rejects the kernel-skipped theorem of r07 Not yet re-measured at 4.37.0-rc1.",
+      "source": {
+        "note": "bundled with the toolchain"
+      },
+      "input": "the workspace's .olean files"
+    },
+    {
+      "name": "nanoda",
+      "required": false,
+      "kind": "toolchain",
+      "role": "kernel",
+      "executable": "nanoda_bin",
+      "args": [
+        "{config}"
+      ],
+      "config": {
+        "export_file_path": "{export}",
+        "permitted_axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "unpermitted_axiom_hard_error": false,
+        "nat_extension": true,
+        "string_extension": true,
+        "print_success_message": true
+      },
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "101": "crash"
+      },
+      "contract": "nanoda_bin <config.json>: exit 0 accepted; exit 1 a reported rejection; exit 101 a Rust panic (crash)",
+      "source": {
+        "note": "bundled with the toolchain as nanoda_bin"
+      },
+      "input": "leanexport NDJSON, format 3.1.0"
+    },
+    {
+      "name": "lean4lean",
+      "required": false,
+      "kind": "toolchain",
+      "role": "kernel",
+      "args": [
+        "--import",
+        "{export}"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected"
+      },
+      "contract": "lean4lean --import <export>: replays the exported environment (the invocation `lake comparator --paranoid` uses, Lake/CLI/Check.lean); exit 0 accepted, 1 rejected. The bundled binary's `--fresh <module>` olean mode rejects every module the same toolchain built ('incompatible header', measured on Linux in CI and on Windows), so the export is the only usable input",
+      "source": {
+        "note": "bundled with the toolchain"
+      },
+      "input": "leanexport NDJSON, format 3.1.0"
+    },
+    {
+      "name": "con-ron",
+      "required": false,
+      "kind": "toolchain",
+      "role": "kernel",
+      "args": [
+        "--verified",
+        "--jobs=2",
+        "{export}"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "unsupported",
+        "3": "crash"
+      },
+      "contract": "con-ron --verified --jobs=2 <export>: con-leche's exit codes (the Lean Kernel Arena's contract): 0 accepted, 1 rejected, 2 declined (an axiom it does not recognise; inconclusive), 3 usage/malformed/internal (crash); a failed allocation aborts, never a rejection",
+      "source": {
+        "note": "bundled with the toolchain; con-leche ported to Rust (Lean FRO)"
+      },
+      "input": "leanexport NDJSON, format 3.1.0"
+    },
+    {
+      "name": "ind-models",
+      "required": false,
+      "kind": "standalone",
+      "role": "kernel",
+      "args": [
+        "--quiet",
+        "--no-output",
+        "--type-check-input",
+        "{export}"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "unsupported",
+        "3": "crash"
+      },
+      "env": {
+        "PATH": "{toolchain}/bin{pathsep}/usr/bin{pathsep}/bin",
+        "LD_LIBRARY_PATH": "{toolchain}/lib/lean{pathsep}{toolchain}/lib"
+      },
+      "contract": "lean-inductive-models --quiet --no-output --type-check-input <export>: translation validation of every inductive type against an extensional model (structural checks, each generated island kernel-checked) plus a replay of the input through Lean's kernel; 0 accepted, 1 rejected, 2 a generation route declined an unsupported inductive (inconclusive), 3 parser/IO/CLI/internal error (crash)",
+      "source": {
+        "repo": "https://github.com/nomeata/lean-inductive-models",
+        "commit": "86caadd",
+        "note": "to be built with the v4.37.0-rc1 toolchain by `scripts/provision-tools.sh --kernels --toolchain leanprover/lean4:v4.37.0-rc1` (upstream lean-toolchain v4.35.0-rc3); binary installed as ind-models. At 4.35.0: Measured 2026-11-07 on leanexport 3.1.0 exports (Windows): the honest pilot exit 0; sorryAx, a custom axiom and a native axiom exit 0 (well-formed axioms; the ledger audit decides); the kernel-skipped theorem of r07 exit 0 WITHOUT --type-check-input and exit 1 with it, which is why the flag is part of the pinned arguments Not yet re-measured at 4.37.0-rc1."
+      },
+      "input": "leanexport NDJSON, format 3.1.0"
+    },
+    {
+      "name": "lake-paranoid",
+      "required": true,
+      "kind": "lake",
+      "args": [
+        "--paranoid",
+        "--inadvisably-no-sandbox"
+      ],
+      "exit_codes": {
+        "0": "accepted",
+        "1": "rejected",
+        "2": "crash"
+      },
+      "contract": "lake comparator --paranoid --inadvisably-no-sandbox --config <cfg>: the toolchain's own judge (statements on exported terms, permitted axioms, kernel replay, and every bundled external checker must accept); 0 the solution is okay, 1 a judgement against it, 2 a setup problem (crash, never a verdict). Runs inside the Gate's sandbox, so Lake's bubblewrap is switched off: a Landlock-restricted process cannot mount."
+    }
+  ],
+  "binaries": {
+    "lean": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "lake": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "leanchecker": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "leanexport": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "con-leche": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "toolchain"
+    },
+    "leanchecker-paranoid": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "toolchain"
+    },
+    "nanoda": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "toolchain"
+    },
+    "lean4lean": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "toolchain"
+    },
+    "con-ron": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "toolchain"
+    },
+    "ind-models": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "scripts/provision-tools.sh --kernels --toolchain leanprover/lean4:v4.37.0-rc1"
+    }
+  },
+  "sandbox": {
+    "required": true,
+    "mechanism": "landlock",
+    "launcher": "qedleaf-landrun",
+    "min_abi": 4,
+    "network": "deny",
+    "notes": "Landlock denies TCP bind/connect; it cannot restrict UDP or DNS. ABI>=6 additionally scopes abstract UNIX sockets and signals."
+  },
+  "dependencies": {
+    "packages": [],
+    "mathlib": null
+  },
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "permitted_execution_boundaries": [],
+  "protected": {
+    "spec": "pilot",
+    "modules": [
+      "Challenge"
+    ],
+    "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "candidate": {
+    "modules": [
+      "Solution"
+    ]
+  },
+  "targets": [
+    {
+      "name": "pilot_add_zero",
+      "kind": "theorem",
+      "obligations": [
+        "nonvacuous"
+      ],
+      "witness": "pilot_add_zero_witness"
+    },
+    {
+      "name": "pilot_add_zero_witness",
+      "kind": "theorem",
+      "obligations": []
+    }
+  ],
+  "limits": {
+    "wall_seconds": 600,
+    "memory_mb": 4096,
+    "output_bytes": 16777216,
+    "max_files": 100,
+    "max_source_bytes": 2097152
+  },
+  "signing": {
+    "required": false,
+    "algorithm": "ed25519",
+    "public_key": null
+  },
+  "capabilities": {
+    "lake_check": true,
+    "lake_comparator": true,
+    "lake_paranoid": true
+  },
+  "compatibility": {
+    "con_leche": {
+      "claimed": false,
+      "pilot_passed": null,
+      "note": "bundled con-leche; measured by the CI gate job at 4.35.0, not yet at 4.37.0-rc1"
+    }
+  },
+  "permitted_axiom_patterns": []
+}

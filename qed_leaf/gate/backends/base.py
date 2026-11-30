@@ -3,7 +3,7 @@
 A backend decides *how* the configured checkers are run against the
 Gate-produced artifacts. Both backends emit the same Evidence schema; the
 difference is only the mechanism. `select` chooses one from the profile's
-probed Lake capabilities and an optional override.
+checkers, the probed Lake capabilities and an optional override.
 """
 from __future__ import annotations
 
@@ -30,7 +30,9 @@ def select(gate, override: str | None) -> "Backend":
         return StandaloneBackend()
     if override == "lake-paranoid":
         return LakeParanoidBackend()
-    # auto: prefer the toolchain's own paranoid path when it exists, else standalone
-    if caps.get("lake_paranoid"):
+    # auto: the paranoid path when the profile asks for it (a `lake-paranoid` checker row) and the pinned Lake has
+    # the flag. A profile that asks for it on a Lake without the flag keeps the standalone path and the row stays
+    # `not-run`, which blocks `passed` when the row is required: never a silent downgrade, never a silent upgrade.
+    if gate.profile is not None and gate.profile.checker("lake-paranoid") is not None and caps.get("lake_paranoid"):
         return LakeParanoidBackend()
     return StandaloneBackend()

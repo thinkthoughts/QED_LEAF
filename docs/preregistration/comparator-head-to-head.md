@@ -109,3 +109,17 @@ expected to agree.
 Exit code, class, wall seconds, the last lines of stdout and stderr, `lake --version` and
 `lean --version` of the toolchain that ran, the harness commit, and the CI run id. The harness is
 `scripts/baselines/comparator_baselines.py`; its results go to `results/baselines-<toolchain>/`.
+
+## Addendum 2026-11-25: r24 (recorded before any baseline ran on it)
+
+The baseline harness runs every case under `tests/redteam/`, so a new fixture reaches the comparator on
+the next CI run; its prediction is fixed here first. The original predictions above are unchanged.
+
+| fixture | class | Gate (expected) | B2 | B3 | B3x | why |
+|---|---|---|---|---|---|---|
+| r24_submodule_initialize | execution trust (policy) | failed | **okay** | **okay** | **okay** | as r18, one module down (`Solution.Helper`); the exporter and the kernels never run initialisers, and nothing records them |
+
+Disclosure: r24 was added because the Gate's own initializer scan matched declarations by *exact* module
+name until this date, so before the fix the Gate would also have passed r24, with its adapter driver
+executing the initializers. Building `Solution` runs them in either harness, since an import executes an
+imported module's initializers during elaboration; that happens inside each harness's build sandbox.

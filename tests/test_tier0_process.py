@@ -24,6 +24,39 @@ BUSY = "import time\nt=time.time()\nwhile time.time()-t<3: pass\n"
 SLEEP = "import time\ntime.sleep(3)\n"
 
 
+@unittest.skipIf(procutil.IS_WINDOWS, "per-child rusage is POSIX (wait4)")
+class PerChildUsageTests(unittest.TestCase):
+    """The runner polls. A child reaped by `poll()` must still hand over its own rusage: commit b68295f hooked
+    `wait()` alone, and the CI stage profile of that commit showed every step with the cumulative children's maximum
+    as its RSS."""
+    BIG = "import time\nx = bytearray(120 * 1024 * 1024)\nx[::4096] = b'1' * len(x[::4096])\ntime.sleep(0.4)\n"
+    SMALL = "import time\ntime.sleep(0.2)\n"
+
+    def _poll_to_exit(self, code: str) -> procutil.ChildPopen:
+        proc = procutil.ChildPopen([PY, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while proc.poll() is None:
+            time.sleep(0.02)
+        return proc
+
+    def test_a_child_reaped_by_poll_keeps_its_own_usage(self):
+        big = self._poll_to_exit(self.BIG)
+        self.assertIsNotNone(big.rusage)
+        big_kb = procutil.child_cpu_seconds(big, (0.0, 0))[1]
+        small = self._poll_to_exit(self.SMALL)
+        self.assertIsNotNone(small.rusage)
+        small_kb = procutil.child_cpu_seconds(small, (0.0, 0))[1]
+        self.assertGreater(big_kb, 100 * 1024, "the 120 MB buffer was touched")
+        self.assertLess(small_kb, big_kb // 2, "the second child's own peak, not the children's maximum so far")
+
+    def test_the_gate_runner_records_the_steps_own_peak(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            big = gate_run([PY, "-c", self.BIG], Path(tmp), Limits(wall_seconds=30), None, sandbox_required=False)
+            small = gate_run([PY, "-c", self.SMALL], Path(tmp), Limits(wall_seconds=30), None, sandbox_required=False)
+        self.assertEqual((big.exit_code, small.exit_code), (0, 0))
+        self.assertGreater(big.max_rss_kb, 100 * 1024)
+        self.assertLess(small.max_rss_kb, big.max_rss_kb // 2)
+
+
 class TimeoutClassificationTests(unittest.TestCase):
     def test_classifier_boundaries(self):
         self.assertEqual(procutil.classify_timeout(0.0, 10.0), "starved-or-blocked")

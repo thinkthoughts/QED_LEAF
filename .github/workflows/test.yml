@@ -20,45 +20,67 @@ jobs:
       - run: python -m unittest discover -s tests -v
 
   gate:
-    # Real Lean 4.33.1 + provisioned checkers: pilot, full Gate, red-team.
+    # Real Lean + checkers on both toolchain tracks: pilot, full Gate, red-team.
+    #   4.33.1 (historical track) provisions lean4export, con-leche, nanoda, lean4lean and con-ron as standalone tools;
+    #   4.35.0 (current track) bundles those, leanexport and leanchecker-paranoid with the toolchain, and provisions only
+    #   lean-inductive-models (ind-models); its `paranoid` profile adds `lake comparator --paranoid` as a checker row.
     # Needs a kernel with Landlock ABI >= 4 (ubuntu-24.04 has it).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - toolchain: "4.33.1"
+            profiles: "standalone conleche-pilot kernels"
+            profile_version: "2"
+          - toolchain: "4.35.0"
+            profiles: "standalone conleche-pilot kernels paranoid"
+            profile_version: "1"
+          # the toolchain the Riemann Hypothesis development pins; same bundled checker set as 4.35.0
+          - toolchain: "4.37.0-rc1"
+            profiles: "standalone conleche-pilot kernels paranoid"
+            profile_version: "1"
+    name: gate (Lean ${{ matrix.toolchain }})
+    env:
+      # the tests pick this toolchain's profile family (tests/profiles_under_test.py)
+      QEDLEAF_PROFILE_TOOLCHAIN: ${{ matrix.toolchain }}
+      # elan's `lean`/`lake` proxies would otherwise follow the repository root's lean-toolchain file (4.33.1)
+      # whatever the matrix says; the Gate itself resolves its toolchain through `elan which` with this variable
+      ELAN_TOOLCHAIN: leanprover/lean4:v${{ matrix.toolchain }}
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lean-version: leanprover/lean4:v4.33.1
-          auto-config: false
-          use-github-cache: false
-          # the Lake package is policy/, not the repository root (Tier 0 #1)
-          lake-package-directory: policy
-      - name: Provision standalone checkers (lean4export, con-leche, nanoda, lean4lean) and the Lean policy executable
+      - name: Install elan with Lean ${{ matrix.toolchain }} (and the policy package's own pin)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain "leanprover/lean4:v${{ matrix.toolchain }}"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat policy/lean-toolchain)"
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lake" --version
+      - name: Build the Lean policy executable (its own pin, policy/lean-toolchain)
         run: |
           mkdir -p "$HOME/qedleaf-tools/bin"
-          cargo --version
-          scripts/provision-tools.sh "$HOME/qedleaf-tools" --kernels
-          # con-leche (required since profile version 3) at its research pin
-          git clone https://github.com/leanprover/con-leche.git /tmp/con-leche
-          (cd /tmp/con-leche && git checkout c431b1ca1b7a93486dd3e0440d3ee82abe90ccd0              && elan override set leanprover/lean4:v4.33.1 && lake build con-leche)
-          cp /tmp/con-leche/.lake/build/bin/con-leche "$HOME/qedleaf-tools/bin/"
-          # the Lean policy executable
-          (cd policy && elan override set leanprover/lean4:v4.33.1 && lake build)
+          (cd policy && lake "+$(cat lean-toolchain)" build)
           cp policy/.lake/build/bin/qedleaf-policy "$HOME/qedleaf-tools/bin/"
           echo "QEDLEAF_TOOLS_DIR=$HOME/qedleaf-tools/bin" >> "$GITHUB_ENV"
-      - name: Re-pin the profiles against the freshly built binaries
+      - name: Provision the standalone tools this toolchain's profiles pin
         run: |
-          for p in standalone conleche-pilot kernels; do
-            # the kernels profile keeps a zero digest for a kernel that did not build: the manifest then reports it
-            extra=""; [ "$p" = kernels ] && extra="--allow-missing"
-            python -m qed_leaf profile pin "profiles/drafts/lean-4.33.1-$p.draft.json" \
-              --out "protected/profiles/lean-4.33.1-$p.v2.json" --spec-dir protected/specs/pilot \
-              --tools-dir "$QEDLEAF_TOOLS_DIR" --force $extra
-            python -m qed_leaf index update --profile "protected/profiles/lean-4.33.1-$p.v2.json" --index protected/index.json
+          cargo --version
+          scripts/provision-tools.sh "$HOME/qedleaf-tools" --kernels --toolchain "leanprover/lean4:v${{ matrix.toolchain }}"
+      - name: Re-pin this toolchain's profiles against the freshly built binaries
+        run: |
+          for p in ${{ matrix.profiles }}; do
+            # the kernels/paranoid profiles keep a zero digest for a kernel that did not build: the manifest then reports it
+            extra=""; case "$p" in kernels|paranoid) extra="--allow-missing";; esac
+            out="protected/profiles/lean-${{ matrix.toolchain }}-$p.v${{ matrix.profile_version }}.json"
+            python -m qed_leaf profile pin "profiles/drafts/lean-${{ matrix.toolchain }}-$p.draft.json" \
+              --out "$out" --spec-dir protected/specs/pilot --tools-dir "$QEDLEAF_TOOLS_DIR" --force $extra
+            python -m qed_leaf index update --profile "$out" --index protected/index.json
           done
       - name: Prove the Lean policy has no sorry / only standard axioms
         run: |
           cd policy
-          lake env lean PolicyAxioms.lean 2>&1 | tee /tmp/policy-axioms.txt
+          lake "+$(cat lean-toolchain)" env lean PolicyAxioms.lean 2>&1 | tee /tmp/policy-axioms.txt
           if grep -q 'sorryAx' /tmp/policy-axioms.txt; then echo "policy depends on sorryAx"; exit 1; fi
           # only the three standard axioms may appear (Classical.choice enters through String.toList in Lean 4.33.1)
           if grep -oE '\[[^]]*\]' /tmp/policy-axioms.txt | tr -d '[] ' | tr ',' '\n' | grep -vE '^(propext|Quot\.sound|Classical\.choice)$' | grep -q .; then echo "policy depends on a non-standard axiom"; exit 1; fi
@@ -66,13 +88,20 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Stage-level cost profile, core tier (5 cold + 5 warm runs; docs/profiling/README.md)
         run: |
-          python scripts/profile_stages.py --tier core --profile lean-4.33.1-conleche-pilot \
+          python scripts/profile_stages.py --tier core --profile "lean-${{ matrix.toolchain }}-conleche-pilot" \
             --candidate tests/redteam/r00_good --tools-dir "$QEDLEAF_TOOLS_DIR" --reps 5 --out results/profiling
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: profiling-core
+          name: profiling-core-${{ matrix.toolchain }}
           path: results/profiling/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-profiles-${{ matrix.toolchain }}
+          path: |
+            protected/profiles/lean-${{ matrix.toolchain }}-*.json
+            protected/index.json
 
   baselines:
     # Lean 4.35.0's own judge (`lake comparator`, `--paranoid`) on the red-team catalog: the paper's baselines

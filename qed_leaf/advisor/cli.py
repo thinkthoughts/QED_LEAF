@@ -20,7 +20,8 @@ def advise(args: argparse.Namespace) -> int:
     if args.certificate and args.candidate:
         result["stale"] = stale.is_stale(Path(args.certificate), Path(args.candidate),
                                          Path(args.protected_spec) if args.protected_spec else Path(args.candidate),
-                                         prof.doc["candidate"]["modules"])
+                                         prof.doc["candidate"]["modules"],
+                                         prof.doc["candidate"].get("source_roots", []))
     print(json.dumps(result, indent=2))
     return 0
 

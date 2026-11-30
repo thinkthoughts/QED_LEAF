@@ -32,8 +32,9 @@ IS_WINDOWS = sys.platform.startswith("win")
 STARVED_CPU_SHARE = 0.5
 
 
-def popen_kwargs(new_group: bool = True, address_space_mb: int | None = None) -> dict:
-    """Platform-specific ``Popen`` keyword arguments for an isolated child."""
+def popen_kwargs(new_group: bool = True, address_space_mb: int | None = None, oom_score_adj: int | None = None) -> dict:
+    """Platform-specific ``Popen`` keyword arguments for an isolated child. ``oom_score_adj`` (Linux, -1000..1000)
+    is inherited by everything the child starts; raising it needs no privilege."""
     kwargs: dict = {}
     if IS_WINDOWS:
         if new_group:
@@ -47,6 +48,12 @@ def popen_kwargs(new_group: bool = True, address_space_mb: int | None = None) ->
             limit = address_space_mb * 1024 * 1024
             try:
                 resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+            except (ValueError, OSError):
+                pass
+        if oom_score_adj is not None:
+            try:
+                with open("/proc/self/oom_score_adj", "w") as handle:
+                    handle.write(str(int(oom_score_adj)))
             except (ValueError, OSError):
                 pass
 
@@ -69,6 +76,51 @@ def kill_tree(proc: subprocess.Popen) -> None:
         proc.kill()
 
 
+class ChildPopen(subprocess.Popen):
+    """A `Popen` that keeps the child's own resource usage.
+
+    `Popen` reaps the child with `waitpid`, which discards its rusage; the runner then took the difference of
+    `RUSAGE_CHILDREN` before and after, which also counts every sibling reaped meanwhile. With checkers side by side
+    the step logs' `cpu=` was inflated several-fold (job 16765: nanoda 161,345 CPU-s in 1,300 s wall). On POSIX this
+    class reaps with `wait4` and remembers the rusage; `child_cpu_seconds` prefers it.
+
+    CPython reaps in two places: `_try_wait` (3.3 to 3.14) serves `wait()`, and `_internal_poll` serves `poll()`
+    with a bare `waitpid`. The runner polls, so a child that exits while being polled is reaped there, and the first
+    version of this class (commit b68295f) never saw its usage: the CI stage profile of that commit still shows the
+    cumulative children's maximum as every step's RSS. Both hooks are overridden; without them the delta stays the
+    fallback."""
+    rusage = None
+
+    if not IS_WINDOWS and hasattr(subprocess.Popen, "_try_wait"):
+        def _try_wait(self, wait_flags):  # type: ignore[override]
+            try:
+                pid, sts, usage = os.wait4(self.pid, wait_flags)
+            except ChildProcessError:
+                # as in CPython: SIGCHLD ignored or child waiting disabled; the child is dead, no status
+                return self.pid, 0
+            if pid == self.pid:
+                self.rusage = usage
+            return pid, sts
+
+        def _internal_poll(self, _deadstate=None, **_cpython_defaults):  # type: ignore[override]
+            """`poll()` through `_try_wait`, so a child reaped while being polled keeps its rusage too."""
+            if self.returncode is not None:
+                return self.returncode
+            lock = getattr(self, "_waitpid_lock", None)
+            if lock is None:  # an interpreter without the lock: CPython's own path
+                return super()._internal_poll(_deadstate=_deadstate, **_cpython_defaults)
+            if not lock.acquire(False):
+                return None
+            try:
+                if self.returncode is None:
+                    pid, sts = self._try_wait(os.WNOHANG)
+                    if pid == self.pid:
+                        self._handle_exitstatus(sts)
+            finally:
+                lock.release()
+            return self.returncode
+
+
 def rusage_snapshot() -> tuple[float, int]:
     """(children CPU seconds so far, children max RSS in KiB) on POSIX; zeros on Windows."""
     if resource is None:
@@ -80,10 +132,13 @@ def rusage_snapshot() -> tuple[float, int]:
 def child_cpu_seconds(proc: subprocess.Popen, before: tuple[float, int]) -> tuple[float, int]:
     """CPU seconds and max RSS (KiB) of a *finished* child.
 
-    POSIX: difference of ``RUSAGE_CHILDREN`` before/after (the child must have
-    been waited for). Windows: ``GetProcessTimes``/``GetProcessMemoryInfo`` on
+    POSIX: the child's own rusage when it was reaped by `ChildPopen`, else the difference of ``RUSAGE_CHILDREN``
+    before/after (the child must have been waited for; siblings reaped meanwhile count too). Windows: ``GetProcessTimes``/``GetProcessMemoryInfo`` on
     the process handle, which stay valid after exit while the handle is open.
     """
+    usage = getattr(proc, "rusage", None)
+    if usage is not None:                           # this child alone (ChildPopen)
+        return max(0.0, usage.ru_utime + usage.ru_stime), usage.ru_maxrss
     if not IS_WINDOWS:
         after_cpu, after_rss = rusage_snapshot()
         return max(0.0, after_cpu - before[0]), after_rss

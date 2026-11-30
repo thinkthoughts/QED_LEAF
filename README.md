@@ -31,12 +31,12 @@ A Lean file that builds cleanly can still prove nothing. Four ways, all of which
 
 1. resolve the profile and verify its digest against the protected index;
 2. verify the tool manifest — Lean/Lake versions and git hash, the SHA-256 of every pinned binary, the digest of every pinned dependency's olean tree, the probed Lake capabilities, and the sandbox;
-3. snapshot the candidate, refusing build artifacts and treating a candidate `lean-toolchain`/`lake-manifest`/`lakefile` as a **pin mismatch** (pins are Gate inputs, never candidate inputs);
+3. snapshot the candidate, refusing build artifacts and treating a candidate `lean-toolchain`/`lake-manifest`/`lakefile` as a **pin mismatch** (pins are Gate inputs, never candidate inputs). The candidate is its modules' trees (`Main.lean`, `Main/…`) plus any `candidate.source_roots` the profile admits: top-level trees without a root file of their own (`Development/…`), for developments laid out that way;
 4. snapshot the protected specification and check its digest against the profile;
 5. build the protected spec, then the candidate, in the sandbox with no network and the profile's CPU/memory/time limits (pinned dependency packages are linked into the workspace, never fetched);
 6. export **both** the protected and the candidate module with the pinned exporter; hash and parse both;
 7. compute, from the two exports, `statement-match` (every target restates exactly the protected proposition), `definition-hole` (every local definition a statement depends on is restated identically, or, for a declared hole, with the same kind/type/universes/safety) and `protected-audit` (the protected statements themselves reach no `sorry` or forbidden axiom through their types);
-8. run the remaining checkers: `leanchecker --fresh` replay, con-leche when configured, every external kernel the profile lists (`role: kernel` — nanoda, lean4lean), and the vacuity probe when configured;
+8. run the remaining checkers: `leanchecker --fresh` replay, con-leche when configured, every external kernel the profile lists (`role: kernel` — nanoda, lean4lean, con-ron, the toolchain's leanchecker-paranoid, and lean-inductive-models for the inductive types), the toolchain's own `lake comparator --paranoid` when the profile lists it as a row (`lake-paranoid`, Lean 4.35), and the vacuity probe when configured;
 9. audit two separate trust ledgers from the Gate-produced export and a Lean adapter — **logical** (`sorryAx`, custom axioms, `Lean.trustCompiler`, the three standard axioms) and **execution** (`implemented_by`, `extern`, `unsafe`, `partial`) — permitting an axiom either by name or by a *target-scoped pattern*, and recording every pattern-permitted axiom as declared trust;
 10. evaluate the profile's obligations (`nonvacuous`, `complexity`, `refinement`, `runtime`);
 11. decide with the authoritative Lean policy executable (`qedleaf-policy`);
@@ -117,7 +117,7 @@ these checks cover and what they do not.
 
 ## Profiles
 
-A profile is a versioned, digested, protected document pinning the toolchain, exporter, checker set (with per-checker exit-code contracts and, for external kernels, `role: kernel` and an argument template), binary digests, dependency packages with olean-tree digests, the sandbox mechanism and requirement, both permitted lists, target-scoped axiom patterns with their declared trust, the targets with their obligations and holes, resource limits and signing rules. `protected/` holds the pinned profiles (`*.v2.json`), the protected index and the protected specifications. `profiles/drafts/` holds domain profiles — `runtime-ffi`, `performance`, `security-high` — that differ only in obligations and permitted lists, not in gate code.
+A profile is a versioned, digested, protected document pinning the toolchain, exporter, checker set (with per-checker exit-code contracts and, for external kernels, `role: kernel` and an argument template), binary digests, dependency packages with olean-tree digests, the sandbox mechanism and requirement, both permitted lists, target-scoped axiom patterns with their declared trust, the targets with their obligations and holes, resource limits and signing rules. `protected/` holds the pinned profiles, the protected index and the protected specifications. `profiles/drafts/` holds the drafts the profiles are pinned from, in two toolchain families: `lean-4.33.1-*` (the historical track: lean4export, con-leche, nanoda, lean4lean and con-ron provisioned as standalone binaries) and `lean-4.35.0-*` (the current track: the toolchain itself bundles `leanexport`, `leanchecker-paranoid`, `con-leche`, `con-ron`, `nanoda_bin` and `lean4lean`, declared as `kind: toolchain` checkers and pinned by digest like any other; lean-inductive-models is the one standalone kernel, and `lean-4.35.0-paranoid` adds `lake comparator --paranoid` as a required row). The domain drafts — `runtime-ffi`, `performance`, `security-high` — differ only in obligations and permitted lists, not in gate code.
 
 ## Integrations
 
@@ -127,7 +127,7 @@ A profile is a versioned, digested, protected document pinning the toolchain, ex
 
 ## Requirements
 
-Python 3.11+ and Lean via `elan` (the analyzer runs on Linux, macOS and Windows against any pinned release; the Gate at `standard`/`high` assurance needs Linux with Landlock ABI ≥ 4). The standalone tools are provisioned with `scripts/provision-tools.sh` (lean4export at its pin; `--kernels` additionally builds nanoda and lean4lean), then the profiles are pinned against the resulting binary digests. No third-party Python packages are required.
+Python 3.11+ and Lean via `elan` (the analyzer runs on Linux, macOS and Windows against any pinned release; the Gate at `standard`/`high` assurance needs Linux with Landlock ABI ≥ 4). The standalone tools are provisioned with `scripts/provision-tools.sh <dir> [--kernels] [--toolchain <name>]` — for Lean 4.33.1, lean4export and con-leche at their pins, and with `--kernels` nanoda, lean4lean and con-ron (cargo); for Lean 4.35.0 only lean-inductive-models, since the toolchain bundles the rest — then the profiles are pinned against the resulting binary digests. No third-party Python packages are required.
 
 ## Quick start
 

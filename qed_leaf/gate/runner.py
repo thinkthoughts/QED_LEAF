@@ -63,11 +63,13 @@ class ProcessRecord:
     timeout_kind: str | None = None
     attempts: int = 1
     isolation: str = "none"
+    stdout_bytes: int = 0          # with run(stdout_path=…): the size of the file stdout went to (never read back)
 
     def to_json(self) -> dict:
         return {"command": self.command, "exit_code": self.exit_code, "reason": self.reason, "seconds": self.seconds,
                 "max_rss_kb": self.max_rss_kb, "sandboxed": self.sandboxed, "cpu_seconds": self.cpu_seconds,
-                "timeout_kind": self.timeout_kind, "attempts": self.attempts, "isolation": self.isolation}
+                "timeout_kind": self.timeout_kind, "attempts": self.attempts, "isolation": self.isolation,
+                "stdout_bytes": self.stdout_bytes}
 
 
 def launcher_args(spec: SandboxSpec) -> list[str]:
@@ -109,8 +111,19 @@ def _sandbox_prefix(spec: SandboxSpec, limits: Limits) -> tuple[list[str] | None
 
 
 def run(command: list[str], cwd: Path, limits: Limits, spec: SandboxSpec | None, stdin_bytes: bytes | None = None,
-        sandbox_required: bool = True) -> ProcessRecord:
-    """Run ``command`` (sandboxed unless ``spec`` is None and sandboxing is not required)."""
+        sandbox_required: bool = True, stdout_path: Path | None = None, oom_score_adj: int | None = None,
+        on_start=None) -> ProcessRecord:
+    """Run ``command`` (sandboxed unless ``spec`` is None and sandboxing is not required).
+
+    With ``stdout_path`` the child's standard output goes straight to that file, still bounded by
+    ``limits.output_bytes``, and is not read back: the record's ``stdout`` is empty and ``stdout_bytes`` its size.
+    An export of tens of gigabytes must never pass through memory.
+
+    ``oom_score_adj`` (Linux) makes the child, and everything it starts, the kernel's first choice (1000) when the
+    node runs out of memory: an advisory checker is sacrificed before a required one.
+
+    ``on_start(proc)`` is called with the `Popen` once the child exists (its pid is also its process group: the
+    memory governor pauses and resumes a replay shard by it)."""
     if spec is None and sandbox_required:
         return ProcessRecord(command, None, "sandbox-unavailable", "", "sandbox spec missing for a sandboxed step", 0.0)
     isolation = "none"
@@ -136,7 +149,8 @@ def run(command: list[str], cwd: Path, limits: Limits, spec: SandboxSpec | None,
     record = None
     while True:
         attempts += 1
-        record = _run_once(command, full, cwd, limits, env, stdin_bytes, spec is not None, isolation)
+        record = _run_once(command, full, cwd, limits, env, stdin_bytes, spec is not None, isolation, stdout_path,
+                           oom_score_adj, on_start)
         record.attempts = attempts
         if record.reason == "timeout" and record.timeout_kind == "starved-or-blocked" \
                 and attempts <= limits.retries_on_starved_timeout:
@@ -145,16 +159,25 @@ def run(command: list[str], cwd: Path, limits: Limits, spec: SandboxSpec | None,
 
 
 def _run_once(command: list[str], full: list[str], cwd: Path, limits: Limits, env: dict, stdin_bytes: bytes | None,
-              sandboxed: bool, isolation: str) -> ProcessRecord:
+              sandboxed: bool, isolation: str, stdout_path: Path | None = None, oom_score_adj: int | None = None,
+              on_start=None) -> ProcessRecord:
     started = time.monotonic()
     before = procutil.rusage_snapshot()
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+    stdout_bytes = 0
+    out_file = open(stdout_path, "w+b") if stdout_path is not None else tempfile.TemporaryFile()
+    with out_file as out, tempfile.TemporaryFile() as err:
         try:
-            proc = subprocess.Popen(full, cwd=str(cwd), env=env, stdout=out, stderr=err,
-                                    stdin=subprocess.PIPE if stdin_bytes is not None else subprocess.DEVNULL,
-                                    **procutil.popen_kwargs(new_group=True, address_space_mb=limits.memory_mb * 3))
+            proc = procutil.ChildPopen(full, cwd=str(cwd), env=env, stdout=out, stderr=err,
+                                       stdin=subprocess.PIPE if stdin_bytes is not None else subprocess.DEVNULL,
+                                       **procutil.popen_kwargs(new_group=True, address_space_mb=limits.memory_mb * 3,
+                                                             oom_score_adj=oom_score_adj))
         except OSError as error:
             return ProcessRecord(command, None, "missing-binary", "", str(error), 0.0, sandboxed=sandboxed, isolation=isolation)
+        if on_start is not None:
+            try:
+                on_start(proc)
+            except Exception:                        # observers never take a step down
+                pass
         if stdin_bytes is not None:
             try:
                 proc.stdin.write(stdin_bytes)
@@ -173,9 +196,14 @@ def _run_once(command: list[str], full: list[str], cwd: Path, limits: Limits, en
             time.sleep(0.02)
         proc.wait()
         cpu, rss = procutil.child_cpu_seconds(proc, before)
-        out.seek(0)
         err.seek(0)
-        stdout = out.read(limits.output_bytes + 1).decode("utf-8", errors="replace")
+        if stdout_path is not None:
+            out.flush()
+            stdout_bytes = os.fstat(out.fileno()).st_size
+            stdout = ""
+        else:
+            out.seek(0)
+            stdout = out.read(limits.output_bytes + 1).decode("utf-8", errors="replace")
         stderr = err.read(limits.output_bytes + 1).decode("utf-8", errors="replace")
     seconds = round(time.monotonic() - started, 4)
     code = proc.returncode
@@ -189,4 +217,4 @@ def _run_once(command: list[str], full: list[str], cwd: Path, limits: Limits, en
         reason = "oom"
     kind = procutil.classify_timeout(cpu, seconds) if reason == "timeout" else None
     return ProcessRecord(command, code, reason, stdout, stderr, seconds, max_rss_kb=rss, sandboxed=sandboxed,
-                         cpu_seconds=round(cpu, 4), timeout_kind=kind, isolation=isolation)
+                         cpu_seconds=round(cpu, 4), timeout_kind=kind, isolation=isolation, stdout_bytes=stdout_bytes)

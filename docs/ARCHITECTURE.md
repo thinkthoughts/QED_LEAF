@@ -23,8 +23,13 @@
    │              closures of statement and proof; two ledgers                   │
    │ pipeline.py  exports BOTH protected and candidate modules, then computes    │
    │              statement-match, definition-hole, protected-audit in-house;    │
-   │              leanchecker replay; con-leche; external kernels (role: kernel);│
-   │              vacuity probe; pattern-aware ledger audit                      │
+   │              leanchecker replay; con-leche; external kernels (role: kernel: │
+   │              nanoda, lean4lean, con-ron, ind-models); the lake-paranoid row │
+   │              (backends/lake_paranoid.py, Lean 4.35); vacuity probe;         │
+   │              pattern-aware ledger audit                                     │
+   │ manifest.py  resolves lean/lake/leanchecker plus every `kind: toolchain`    │
+   │              checker and exporter in the toolchain's bin (4.35 bundles      │
+   │              them), standalone tools in QEDLEAF_TOOLS_DIR; all by digest    │
    │ contract.py / outcome.py   closed state vocabulary; per-checker exit tables │
    │ evidence.py  the one document the decision is a function of (+ declared    │
    │              trust, dependencies, isolation class)                          │
@@ -79,7 +84,7 @@
 ## Outcome precedence
 
 - Lean kernel (via leanchecker / lake replay), `statement-match`, `definition-hole`, `protected-audit`, `vacuity-probe` (a kernel-checked proof of `False` from the hypotheses), the ledger audit, `target-exists` or an obligation **rejects** → `failed`.
-- An external kernel (`role: kernel`: nanoda, lean4lean, con-leche) rejects what the Lean kernel accepted → `inconclusive` with `disagreement=true`, reviewer escalation.
+- An external kernel (`role: kernel`: nanoda, lean4lean, con-ron, ind-models; con-leche) or the `lake-paranoid` row rejects what the Lean kernel accepted → `inconclusive` with `disagreement=true`, reviewer escalation. A row the toolchain cannot run (no `--paranoid`, a kernel not provisioned) is `not-run`: it blocks `passed` when required, and is never a silent downgrade.
 - Everything the profile requires is accepted, both ledgers within the permitted lists (names or target-scoped patterns), every obligation satisfied, no disagreement → `passed`.
 
 ## Isolation classes

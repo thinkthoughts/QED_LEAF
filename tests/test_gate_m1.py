@@ -19,8 +19,10 @@ from qed_leaf.gate import decide, manifest, outcome, profile
 from qed_leaf.gate.contract import STATES, BackendResult
 from qed_leaf.gate.evidence import Evidence
 
+from profiles_under_test import exporter_ready, profile_path
+
 REPO = Path(__file__).resolve().parent.parent
-PROFILE_PATH = REPO / "protected/profiles/lean-4.33.1-standalone.v2.json"
+PROFILE_PATH = profile_path("standalone")
 INDEX_PATH = REPO / "protected/index.json"
 
 
@@ -136,15 +138,19 @@ class ManifestTests(unittest.TestCase):
                                              "QEDLEAF_TOOLS_DIR": tmp})
             self.assertFalse(man.ok)
             self.assertTrue(any(p.startswith("hash-mismatch: lean") for p in man.problems), man.problems)
-            self.assertTrue(any(p.startswith("missing-binary: lean4export") for p in man.problems), man.problems)
+            # the exporter is absent whichever kind it is: lean4export (standalone, 4.33.1) or the toolchain's
+            # leanexport (4.35.0), which the fake toolchain does not carry either
+            exporter = self.prof.doc["exporter"]["executable"]
+            self.assertTrue(any(p.startswith(f"missing-binary: {exporter}") for p in man.problems), man.problems)
 
     @unittest.skipUnless(shutil.which("lean") and os.environ.get("QEDLEAF_TOOLS_DIR")
-                         and Path(os.environ.get("QEDLEAF_TOOLS_DIR", ""), "lean4export").exists(),
-                         "needs the pinned toolchain and QEDLEAF_TOOLS_DIR with lean4export (profiles pin the Linux binaries)")
+                         and exporter_ready(os.environ.get("QEDLEAF_TOOLS_DIR", "")),
+                         "needs the pinned toolchain and QEDLEAF_TOOLS_DIR with the exporter (profiles pin the Linux binaries)")
     def test_real_environment_verifies(self):
         man = manifest.build(self.prof)
         self.assertTrue(man.ok, man.problems)
-        self.assertEqual(man.capabilities["lake_paranoid"], False)
+        # Lean 4.33.1's Lake has no `comparator --paranoid`, 4.35.0's has; the profile records what was probed
+        self.assertEqual(man.capabilities["lake_paranoid"], self.prof.doc["capabilities"]["lake_paranoid"])
 
 
 class DecisionTests(unittest.TestCase):

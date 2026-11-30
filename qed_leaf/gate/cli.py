@@ -36,12 +36,18 @@ def profile_pin(args: argparse.Namespace) -> int:
         print(json.dumps({"status": "error", "reason": problem}), file=sys.stderr)
         return 2
     bins = draft.setdefault("binaries", {})
-    for name in manifest_mod.TOOLCHAIN_BINARIES:
-        path = Path(root, "bin", name)
-        if path.is_file():
-            bins[name] = {"sha256": digest_file(path), "source": "toolchain"}
+    # lean, lake, leanchecker, plus every checker/exporter the draft declares bundled with the toolchain
+    toolchain_bins = profile_mod.toolchain_binaries(draft)
+    for name, exe in toolchain_bins.items():
+        path = manifest_mod._executable(Path(root, "bin", exe))
+        if path is not None:
+            bins[name] = {**bins.get(name, {}), "sha256": digest_file(path), "source": "toolchain", "executable": exe}
+        elif name not in manifest_mod.TOOLCHAIN_BINARIES and not args.allow_missing:
+            print(json.dumps({"status": "error", "reason": f"{name}: {exe} is not bundled with {draft['toolchain']['name']}; "
+                                                           "pass --allow-missing to keep the draft digest"}), file=sys.stderr)
+            return 2
     for name in list(bins):
-        if name in manifest_mod.TOOLCHAIN_BINARIES:
+        if name in toolchain_bins:
             continue
         path = manifest_mod.resolve_tool(name, env)
         if path:

@@ -12,8 +12,10 @@ from pathlib import Path
 from qed_leaf.gate import certificate, ed25519, profile as profile_mod
 from qed_leaf.gate.evidence import Evidence
 
+from profiles_under_test import profile_path
+
 REPO = Path(__file__).resolve().parent.parent
-PROFILE = REPO / "protected/profiles/lean-4.33.1-standalone.v2.json"
+PROFILE = profile_path("standalone")
 
 
 def good_evidence(prof) -> dict:

@@ -56,6 +56,7 @@ class Export:
     nodes: dict[int, tuple] = field(default_factory=dict)             # expr idx -> (kind, *payload) full node
     levels: dict[int, tuple] = field(default_factory=lambda: {0: ("zero",)})  # level idx -> (kind, *payload)
     decls: dict[str, Decl] = field(default_factory=dict)
+    ctors: dict[str, list[str]] = field(default_factory=dict)         # inductive name -> constructor names, in order
     errors: list[str] = field(default_factory=list)
     records: int = 0
     _hash_memo: dict = field(default_factory=dict, repr=False)
@@ -259,6 +260,120 @@ def compare_definition(challenge: Export, solution: Export, name: str, hole: boo
     return True, "definition identical to the protected specification"
 
 
+def compare_declaration(challenge: Export, solution: Export, name: str) -> tuple[bool, str]:
+    """A protected declaration that is neither a definition nor a theorem — an inductive type, a
+    constructor, a recursor, a quotient primitive or an axiom — must be restated identically: the
+    same kind, universe parameters, safety and type; a recursor also the same reduction rules; an
+    inductive type also the same constructors, in order, each restated identically."""
+    c, s = challenge.decls.get(name), solution.decls.get(name)
+    if c is None:
+        return False, f"{name} absent from the protected export"
+    if s is None:
+        return False, f"{name} absent from the candidate export"
+    if c.kind != s.kind:
+        return False, f"{name} kind {s.kind} in the candidate != {c.kind} in the protected spec"
+    if len(c.level_params) != len(s.level_params):
+        return False, f"{name} universe parameter count {len(s.level_params)} != {len(c.level_params)}"
+    if c.safety != s.safety or bool(c.unsafe) != bool(s.unsafe):
+        return False, f"{name} safety {s.safety}/{s.unsafe} != protected {c.safety}/{c.unsafe}"
+    if challenge.type_hash(name) != solution.type_hash(name):
+        return False, f"{name}: {c.kind} type does not match the protected specification"
+    if c.kind == "rec":
+        rules_c = [challenge.canon_hash(e, tuple(c.level_params)) for e in c.extra_exprs]
+        rules_s = [solution.canon_hash(e, tuple(s.level_params)) for e in s.extra_exprs]
+        if rules_c != rules_s:
+            return False, f"{name}: recursor rules differ from the protected specification"
+    if c.kind == "inductive":
+        ctors_c, ctors_s = challenge.ctors.get(name, []), solution.ctors.get(name, [])
+        if ctors_c != ctors_s:
+            return False, f"{name}: constructors {ctors_s} != protected {ctors_c}"
+        for ctor in ctors_c:
+            ok, why = compare_declaration(challenge, solution, ctor)
+            if not ok:
+                return False, why
+    return True, f"{c.kind} identical to the protected specification"
+
+
+def expr_record(kind: str | None, body) -> tuple[tuple, list[int], list[int]] | None:
+    """One expression record: ``(node, constants it names, child expressions)``, or None for an unknown kind.
+    Shared by `parse` and the streaming reader (`export_stream`), so both read every record the same way."""
+    consts: list[int] = []
+    children: list[int] = []
+    if kind == "const":
+        consts.append(body["name"])
+        node = ("const", body["name"], list(body.get("us", [])))
+    elif kind == "app":
+        children += [body["fn"], body["arg"]]
+        node = ("app", body["fn"], body["arg"])
+    elif kind in ("lam", "forallE"):
+        children += [body["type"], body["body"]]
+        node = (kind, body["type"], body["body"])
+    elif kind == "letE":
+        children += [body["type"], body["value"], body["body"]]
+        node = ("letE", body["type"], body["value"], body["body"])
+    elif kind == "proj":
+        children.append(body["struct"])
+        consts.append(body["typeName"])
+        node = ("proj", body["typeName"], body["idx"], body["struct"])
+    elif kind == "mdata":
+        inner = body["expr"] if isinstance(body, dict) else body
+        children.append(inner)
+        node = ("mdata", inner)
+    elif kind == "bvar":
+        node = ("bvar", body)
+    elif kind == "sort":
+        node = ("sort", body)
+    elif kind == "natVal":
+        node = ("natVal", str(body))
+    elif kind == "strVal":
+        node = ("strVal", str(body))
+    elif kind == "lit":
+        if isinstance(body, dict) and "natVal" in body:
+            node = ("natVal", str(body["natVal"]))
+        elif isinstance(body, dict) and "strVal" in body:
+            node = ("strVal", str(body["strVal"]))
+        else:
+            node = ("lit", json.dumps(body, sort_keys=True))
+    elif kind in ("fvar", "mvar"):
+        node = (kind,)
+    else:
+        return None
+    return node, consts, children
+
+
+def decl_records(kind: str, body: dict, name_of) -> tuple[list[tuple[int, Decl]], dict[str, list[str]]]:
+    """One declaration record: ``([(name index, Decl)], {inductive: constructors in order})``. Shared by `parse` and
+    the streaming reader. ``name_of`` maps a name index to its full name."""
+    out: list[tuple[int, Decl]] = []
+    ctors: dict[str, list[str]] = {}
+    if kind == "inductive":
+        # v3.1.0 shape: {"inductive": {"ctors": [...], "recs": [...], "types": [...]}} or a flat record
+        types = body.get("types") or ([body] if "name" in body else [])
+        for t in types:
+            name = name_of(t["name"])
+            out.append((t["name"], Decl(name, "inductive", t.get("type"), None, unsafe=bool(t.get("isUnsafe")),
+                                        extra_exprs=[], level_params=list(t.get("levelParams", [])))))
+            # the constructors of this type, in declaration order (a mutual block lists them per type)
+            ctors[name] = [name_of(c) for c in t.get("ctors", [])] or \
+                [name_of(c["name"]) for c in body.get("ctors", []) if c.get("induct") == t["name"]]
+        for c in body.get("ctors", []):
+            out.append((c["name"], Decl(name_of(c["name"]), "ctor", c.get("type"), None, unsafe=bool(c.get("isUnsafe")),
+                                        level_params=list(c.get("levelParams", [])))))
+        for r in body.get("recs", []):
+            extra = [rule["rhs"] for rule in r.get("rules", []) if "rhs" in rule]
+            out.append((r["name"], Decl(name_of(r["name"]), "rec", r.get("type"), None, unsafe=bool(r.get("isUnsafe")),
+                                        extra_exprs=extra, level_params=list(r.get("levelParams", [])))))
+        return out, ctors
+    if kind == "quot":
+        out.append((body["name"], Decl(name_of(body["name"]), "quot", body.get("type"), None,
+                                       level_params=list(body.get("levelParams", [])))))
+        return out, ctors
+    out.append((body["name"], Decl(name_of(body["name"]), kind, body.get("type"), body.get("value"),
+                                   unsafe=bool(body.get("isUnsafe")), safety=str(body.get("safety", "safe")),
+                                   level_params=list(body.get("levelParams", [])))))
+    return out, ctors
+
+
 def parse(text: str, expected_format: str | None = None) -> Export:
     exp = Export()
     lines = text.splitlines()
@@ -318,81 +433,23 @@ def parse(text: str, expected_format: str | None = None) -> Export:
             continue
         if "ie" in rec:
             idx = rec["ie"]
-            consts: list[int] = []
-            children: list[int] = []
             kind = next((k for k in rec if k != "ie"), None)
-            body = rec.get(kind)
-            if kind == "const":
-                consts.append(body["name"])
-                exp.nodes[idx] = ("const", body["name"], list(body.get("us", [])))
-            elif kind == "app":
-                children += [body["fn"], body["arg"]]
-                exp.nodes[idx] = ("app", body["fn"], body["arg"])
-            elif kind in ("lam", "forallE"):
-                children += [body["type"], body["body"]]
-                exp.nodes[idx] = (kind, body["type"], body["body"])
-            elif kind == "letE":
-                children += [body["type"], body["value"], body["body"]]
-                exp.nodes[idx] = ("letE", body["type"], body["value"], body["body"])
-            elif kind == "proj":
-                children.append(body["struct"])
-                consts.append(body["typeName"])
-                exp.nodes[idx] = ("proj", body["typeName"], body["idx"], body["struct"])
-            elif kind == "mdata":
-                inner = body["expr"] if isinstance(body, dict) else body
-                children.append(inner)
-                exp.nodes[idx] = ("mdata", inner)
-            elif kind == "bvar":
-                exp.nodes[idx] = ("bvar", body)
-            elif kind == "sort":
-                exp.nodes[idx] = ("sort", body)
-            elif kind == "natVal":
-                exp.nodes[idx] = ("natVal", str(body))
-            elif kind == "strVal":
-                exp.nodes[idx] = ("strVal", str(body))
-            elif kind == "lit":
-                if isinstance(body, dict) and "natVal" in body:
-                    exp.nodes[idx] = ("natVal", str(body["natVal"]))
-                elif isinstance(body, dict) and "strVal" in body:
-                    exp.nodes[idx] = ("strVal", str(body["strVal"]))
-                else:
-                    exp.nodes[idx] = ("lit", json.dumps(body, sort_keys=True))
-            elif kind in ("fvar", "mvar"):
-                exp.nodes[idx] = (kind,)
-            else:
+            parsed = expr_record(kind, rec.get(kind))
+            if parsed is None:
                 exp.errors.append(f"line {lineno}: unknown expression kind {kind}")
-            exp.expr_consts[idx] = consts
-            exp.expr_children[idx] = children
+                exp.expr_consts[idx] = []
+                exp.expr_children[idx] = []
+                continue
+            exp.nodes[idx], exp.expr_consts[idx], exp.expr_children[idx] = parsed
             continue
         kind = next((k for k in rec if k in DECL_KINDS), None)
         if kind is None:
             exp.errors.append(f"line {lineno}: unknown record {sorted(rec)[:3]}")
             continue
-        body = rec[kind]
-        if kind == "inductive":
-            # v3.1.0 shape: {"inductive": {"ctors": [...], "recs": [...], "types": [...]}} or a flat record
-            types = body.get("types") or ([body] if "name" in body else [])
-            for t in types:
-                name = _name_of(exp, t["name"])
-                exp.decls[name] = Decl(name, "inductive", t.get("type"), None, unsafe=bool(t.get("isUnsafe")),
-                                       extra_exprs=[], level_params=list(t.get("levelParams", [])))
-            for c in body.get("ctors", []):
-                name = _name_of(exp, c["name"])
-                exp.decls[name] = Decl(name, "ctor", c.get("type"), None, unsafe=bool(c.get("isUnsafe")),
-                                       level_params=list(c.get("levelParams", [])))
-            for r in body.get("recs", []):
-                name = _name_of(exp, r["name"])
-                extra = [rule["rhs"] for rule in r.get("rules", []) if "rhs" in rule]
-                exp.decls[name] = Decl(name, "rec", r.get("type"), None, unsafe=bool(r.get("isUnsafe")), extra_exprs=extra,
-                                       level_params=list(r.get("levelParams", [])))
-            continue
-        if kind == "quot":
-            name = _name_of(exp, body["name"])
-            exp.decls[name] = Decl(name, "quot", body.get("type"), None, level_params=list(body.get("levelParams", [])))
-            continue
-        name = _name_of(exp, body["name"])
-        exp.decls[name] = Decl(name, kind, body.get("type"), body.get("value"), unsafe=bool(body.get("isUnsafe")),
-                               safety=str(body.get("safety", "safe")), level_params=list(body.get("levelParams", [])))
+        decls, ctors = decl_records(kind, rec[kind], lambda i: _name_of(exp, i))
+        for _, decl in decls:
+            exp.decls[decl.name] = decl
+        exp.ctors.update(ctors)
     if not exp.format_version:
         exp.errors.append("missing meta header")
     if expected_format is not None and exp.format_version != expected_format:

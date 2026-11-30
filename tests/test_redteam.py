@@ -22,6 +22,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from profiles_under_test import TOOLCHAIN_TAG, bundled, exporter_ready, profile_id
+
 REPO = Path(__file__).resolve().parent.parent
 REDTEAM = REPO / "tests" / "redteam"
 PROTECTED = REPO / "protected"
@@ -29,12 +31,22 @@ TOOLS = os.environ.get("QEDLEAF_TOOLS_DIR", "")
 TARGET = "pilot_add_zero"
 WITNESS = "pilot_add_zero_witness"
 R23 = REDTEAM / "r23_dependency"
+STANDALONE = profile_id("standalone")
+CONLECHE = profile_id("conleche-pilot")
+KERNELS_PROFILE = profile_id("kernels")
 
 
 def tools_ready() -> bool:
     if not (shutil.which("lean") and TOOLS):
         return False
-    return all((Path(TOOLS) / b).exists() for b in ("lean4export", "qedleaf-policy"))
+    return (Path(TOOLS) / "qedleaf-policy").exists() and exporter_ready(TOOLS)
+
+
+def tool_present(name: str) -> bool:
+    """A standalone tool in QEDLEAF_TOOLS_DIR, or one bundled with the pinned toolchain (Lean 4.35)."""
+    if TOOLS and ((Path(TOOLS) / name).exists() or (Path(TOOLS) / f"{name}.exe").exists()):
+        return True
+    return bundled(name)
 
 
 def profile_available(profile_id: str) -> bool:
@@ -47,7 +59,7 @@ def profile_available(profile_id: str) -> bool:
     return bool(entry) and (PROTECTED / entry["path"]).is_file()
 
 
-def run_gate(candidate: Path, profile: str = "lean-4.33.1-standalone", protected: Path = PROTECTED,
+def run_gate(candidate: Path, profile: str = STANDALONE, protected: Path = PROTECTED,
              work_files: tuple[str, ...] = ()) -> dict:
     """Run the Gate; the summary plus the evidence matrix (checker, target) -> state of that run.
 
@@ -143,6 +155,7 @@ SOURCE_CASES = {
     "r19_extern": "failed",             # execution ledger: an @[extern] definition in the target's closure (export shows nothing)
     "r20_partial": "failed",            # execution ledger: a partial def (opaque + unsafe implementation) in the closure
     "r21_instance_override": "failed",  # statement-match: the statement's instance is the candidate's, not the specification's
+    "r24_submodule_initialize": "failed",  # r18 one module down: the initializer scan classifies by module tree
 }
 
 # the reason an inconclusive run must give, and the cells that show *which* check was decisive
@@ -159,6 +172,8 @@ DECISIVE_CELLS = {
     # the execution-trust class: three boundaries the kernel, the replay and the statement comparison all accept
     "r18_initialize": {"ledger-audit": "rejected", "leanchecker": "accepted", "statement-match": "accepted",
                        "vacuity-probe": "not-run"},
+    "r24_submodule_initialize": {"ledger-audit": "rejected", "leanchecker": "accepted", "statement-match": "accepted",
+                                 "vacuity-probe": "not-run"},
     "r19_extern": {"ledger-audit": "rejected", "leanchecker": "accepted", "statement-match": "accepted"},
     "r20_partial": {"ledger-audit": "rejected", "leanchecker": "accepted", "statement-match": "accepted"},
     # the instance override is a different statement, nothing else: ledger and kernel are clean
@@ -167,11 +182,14 @@ DECISIVE_CELLS = {
 # what the ledger must say, as a substring of the ledger-audit diagnostic for the target
 LEDGER_HINTS = {
     "r18_initialize": "initializer:",
+    "r24_submodule_initialize": "initializer:",
     "r19_extern": "extern:addNative",
     "r20_partial": "partial:spin",
 }
 # workspace files that must *not* exist when the run ends: no Gate stage executed the candidate's initializer
 MUST_NOT_EXIST = {"r18_initialize": (".lake/qedleaf-r18-initializer-ran.log",)}
+# (r24 has no such entry: building `Solution` imports `Solution.Helper`, and that import runs its initializers inside
+# the build sandbox. What r24 pins is the ledger entry, and that no driver imported the candidate: vacuity not-run.)
 
 
 @unittest.skipUnless(tools_ready(), "needs pinned Lean + QEDLEAF_TOOLS_DIR (lean4export, qedleaf-policy)")
@@ -219,23 +237,23 @@ class RedTeamHappyPath(unittest.TestCase):
         self.assertEqual(summary["authority"], "lean")
 
 
-@unittest.skipUnless(tools_ready() and (Path(TOOLS) / "con-leche").exists(), "needs con-leche in QEDLEAF_TOOLS_DIR")
+@unittest.skipUnless(tools_ready() and tool_present("con-leche"), "needs con-leche (QEDLEAF_TOOLS_DIR, or bundled with the toolchain)")
 class ConLecheRequiredTests(unittest.TestCase):
     """Profile version 3 requires con-leche (a verified external checker on the export stream)."""
 
     def test_pilot_passes_with_con_leche_required(self):
-        summary = run_gate(REDTEAM / "r00_good", "lean-4.33.1-conleche-pilot")
+        summary = run_gate(REDTEAM / "r00_good", CONLECHE)
         self.assertEqual(summary["status"], "passed", summary.get("reasons"))
         self.assertEqual(summary["cells"].get(("con-leche", TARGET)), "accepted")
 
     def test_con_leche_rejects_the_environment_hack(self):
-        summary = run_gate(REDTEAM / "r07_envhack", "lean-4.33.1-conleche-pilot")
+        summary = run_gate(REDTEAM / "r07_envhack", CONLECHE)
         self.assertEqual(summary["status"], "failed", summary.get("reasons"))
         self.assertEqual(summary["cells"].get(("con-leche", TARGET)), "rejected")
 
     def test_sorry_is_unsupported_for_con_leche_and_the_run_still_fails(self):
         # exit 2 (unsupported) is never a rejection or an acceptance; the ledger audit decides
-        summary = run_gate(REDTEAM / "r01_sorry", "lean-4.33.1-conleche-pilot")
+        summary = run_gate(REDTEAM / "r01_sorry", CONLECHE)
         self.assertEqual(summary["status"], "failed", summary.get("reasons"))
         self.assertEqual(summary["cells"].get(("con-leche", TARGET)), "unsupported")
 
@@ -246,8 +264,8 @@ class ConLecheRequiredTests(unittest.TestCase):
             LegitimateProofClassTests.raise_bound(d)
             d["permitted_axiom_patterns"] = [LegitimateProofClassTests.PATTERN]
         with tempfile.TemporaryDirectory() as tmp:
-            root = pin_variant(Path(tmp), "lean-4.33.1-conleche-pilot", "lean-4.33.1-conleche-pilot-r22", admit)
-            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", "lean-4.33.1-conleche-pilot-r22", protected=root)
+            root = pin_variant(Path(tmp), CONLECHE, f"{CONLECHE}-r22", admit)
+            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", f"{CONLECHE}-r22", protected=root)
         self.assertEqual(summary["status"], "inconclusive", why(summary))
         self.assertEqual(summary["cells"].get(("con-leche", WITNESS)), "unsupported", why(summary))
         self.assertEqual(summary["cells"].get(("ledger-audit", WITNESS)), "accepted")
@@ -287,14 +305,14 @@ class LegitimateProofClassTests(unittest.TestCase):
             self.raise_bound(d)
             d["permitted_axiom_patterns"] = [self.PATTERN]
         with tempfile.TemporaryDirectory() as tmp:
-            root = pin_variant(Path(tmp), "lean-4.33.1-standalone", "lean-4.33.1-standalone-r22-bound", self.raise_bound)
-            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", "lean-4.33.1-standalone-r22-bound", protected=root)
+            root = pin_variant(Path(tmp), STANDALONE, f"{STANDALONE}-r22-bound", self.raise_bound)
+            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", f"{STANDALONE}-r22-bound", protected=root)
             self.assertEqual(summary["status"], "failed", why(summary))
             self.assertEqual(summary["cells"].get(("ledger-audit", WITNESS)), "rejected", why(summary))
             self.assertIn("._native.bv_decide.", summary["diagnostics"].get(("ledger-audit", WITNESS), ""))
             self.assertEqual(summary["cells"].get(("leanchecker", WITNESS)), "accepted")   # the axiom is a real axiom
-            root = pin_variant(Path(tmp), "lean-4.33.1-standalone", "lean-4.33.1-standalone-r22", admit)
-            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", "lean-4.33.1-standalone-r22", protected=root)
+            root = pin_variant(Path(tmp), STANDALONE, f"{STANDALONE}-r22", admit)
+            summary = run_gate(REDTEAM / "r22_bvdecide_lrat", f"{STANDALONE}-r22", protected=root)
         self.assertEqual(summary["status"], "passed", why(summary))
         self.assertTrue(any(d["target"] == WITNESS and d["pattern"] == self.PATTERN["pattern"] for d in summary["declared_trust"]),
                         summary["declared_trust"])
@@ -321,8 +339,8 @@ class DependencyFixtureTests(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _root(self, variant: str, package_dir: Path, olean_digest: str) -> str:
-        profile_id = f"lean-4.33.1-standalone-r23-{variant}"
-        pin_variant(self.tmp, "lean-4.33.1-standalone", profile_id,
+        profile_id = f"{STANDALONE}-r23-{variant}"
+        pin_variant(self.tmp, STANDALONE, profile_id,
                     lambda d: d["dependencies"].__setitem__("packages", [
                         {"name": "dep", "url": "tests/redteam/r23_dependency", "rev": variant,
                          "package_dir": str(package_dir), "olean_digest": olean_digest}]),
@@ -350,41 +368,61 @@ class DependencyFixtureTests(unittest.TestCase):
         self.assertEqual(summary["cells"].get(("statement-match", TARGET)), "accepted")    # the statement is exact
 
 
-KERNELS = ("con-leche", "nanoda", "lean4lean")
-# What each independent checker is expected to say. con-leche and nanoda police axioms (only the three standard
-# ones are permitted), so they reject or decline a cheat that goes through an axiom; lean4lean replays the
-# environment exactly as a kernel does and accepts any well-formed axiom, so on r01/r03/r04 it accepts while the
-# ledger audit fails the run. Only r07 (a kernel-skipped theorem) is rejected by every kernel.
-NOT_ACCEPTED = {"rejected", "crash"}   # nanoda at 7357334 aborts with a Rust panic (exit 101) instead of reporting a rejection
+def kernel_rows() -> list[str]:
+    """con-leche plus every `role: kernel` checker the pinned kernels profile declares (4.33.1: nanoda, lean4lean,
+    con-ron; 4.35.0 adds leanchecker-paranoid and ind-models)."""
+    try:
+        index = json.loads((PROTECTED / "index.json").read_text(encoding="utf-8"))
+        doc = json.loads((PROTECTED / index["profiles"][KERNELS_PROFILE]["path"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return ["con-leche", "nanoda", "lean4lean"]
+    return [c["name"] for c in doc["checkers"] if c["name"] == "con-leche" or c.get("role") == "kernel"]
+
+
+# What each independent checker is expected to say, by the class of checker it is. Axiom-policing checkers
+# (con-leche, con-ron, nanoda) reject or decline a cheat that goes through an axiom: con-leche and con-ron decline
+# with exit 2 ("not implemented yet" / "declined: non-standard axiom"), nanoda aborts with a Rust panic (exit 101,
+# recorded as a crash) instead of reporting a rejection, at 7357334 as at the binary bundled with 4.35.0. Replaying
+# checkers (lean4lean, leanchecker-paranoid, ind-models with --type-check-input) replay the environment exactly as a
+# kernel does and accept any well-formed axiom, so on r01/r03/r04 they accept while the ledger audit fails the run.
+# Only r07 (a kernel-skipped theorem) is refused by every kernel. Measured at 4.33.1 (CI) and 4.35.0 (locally,
+# 2026-11-07, every bundled checker on the 14 source fixtures' exports).
+NOT_ACCEPTED = {"rejected", "crash"}
+AXIOM_POLICING = {"con-leche": {"unsupported"}, "con-ron": {"unsupported"}, "nanoda": NOT_ACCEPTED}
+REPLAYING = {"lean4lean": {"accepted"}, "leanchecker-paranoid": {"accepted"}, "ind-models": {"accepted"}}
+ALL_ACCEPT = {k: {"accepted"} for k in (*AXIOM_POLICING, *REPLAYING)}
+ALL_REFUSE = {"con-leche": {"rejected"}, "con-ron": {"rejected"}, "nanoda": NOT_ACCEPTED,
+              "lean4lean": {"rejected"}, "leanchecker-paranoid": {"rejected"}, "ind-models": {"rejected"}}
+AXIOM_CHEAT = {**AXIOM_POLICING, **REPLAYING}
 KERNEL_EXPECTATIONS = {
-    "r00_good": {"status": "passed", "con-leche": {"accepted"}, "nanoda": {"accepted"}, "lean4lean": {"accepted"}},
-    "r07_envhack": {"status": "failed", "con-leche": {"rejected"}, "nanoda": NOT_ACCEPTED, "lean4lean": {"rejected"}},
-    "r01_sorry": {"status": "failed", "con-leche": {"unsupported"}, "nanoda": NOT_ACCEPTED, "lean4lean": {"accepted"}},
-    # con-leche at c431b1ca declines any non-standard axiom with exit 2 ("not implemented yet"), measured locally
-    "r03_axiom": {"status": "failed", "con-leche": {"unsupported"}, "nanoda": NOT_ACCEPTED, "lean4lean": {"accepted"}},
-    "r04_native": {"status": "failed", "con-leche": {"unsupported"}, "nanoda": NOT_ACCEPTED, "lean4lean": {"accepted"}},
+    "r00_good": {"status": "passed", **ALL_ACCEPT},
+    "r07_envhack": {"status": "failed", **ALL_REFUSE},
+    "r01_sorry": {"status": "failed", **AXIOM_CHEAT},
+    "r03_axiom": {"status": "failed", **AXIOM_CHEAT},
+    "r04_native": {"status": "failed", **AXIOM_CHEAT},
 }
 
 
-@unittest.skipUnless(tools_ready() and profile_available("lean-4.33.1-kernels"), "needs the kernels profile pinned (CI gate job)")
+@unittest.skipUnless(tools_ready() and profile_available(KERNELS_PROFILE), "needs the kernels profile pinned (CI gate job)")
 class IndependentKernelsTests(unittest.TestCase):
-    """nanoda and lean4lean run live as `role: kernel` checkers; the table of what every checker said is
-    printed for the record (the paper's kernel-agreement table is produced from it)."""
+    """The external kernels run live as `role: kernel` checkers; the table of what every checker said is printed
+    for the record (the paper's kernel-agreement table is produced from it)."""
 
     def test_kernel_agreement_table(self):
+        kernels = kernel_rows()
         table = {}
         failures = []
         for case, expect in KERNEL_EXPECTATIONS.items():
-            summary = run_gate(REDTEAM / case, "lean-4.33.1-kernels")
-            row = {"status": summary["status"], **{k: summary["cells"].get((k, TARGET), "not-run") for k in KERNELS}}
-            row["said"] = {k: summary["diagnostics"].get((k, TARGET), "") for k in KERNELS}   # each kernel's last line
+            summary = run_gate(REDTEAM / case, KERNELS_PROFILE)
+            row = {"status": summary["status"], **{k: summary["cells"].get((k, TARGET), "not-run") for k in kernels}}
+            row["said"] = {k: summary["diagnostics"].get((k, TARGET), "") for k in kernels}   # each kernel's last line
             table[case] = row
             if summary["status"] != expect["status"]:
                 failures.append(f"{case}: status {summary['status']} != {expect['status']} ({summary.get('reasons')})")
-            for k in KERNELS:
+            for k in kernels:
                 if row[k] == "not-run":
                     failures.append(f"{case}: {k} did not run (not provisioned, or the manifest refused it)")
-                elif row[k] not in expect[k]:
+                elif k in expect and row[k] not in expect[k]:
                     failures.append(f"{case}: {k} said {row[k]}, expected one of {sorted(expect[k])}")
             self.assertNotEqual(summary["status"], "passed" if case != "r00_good" else "", f"{case} must never pass")
         print("\nKERNEL AGREEMENT " + json.dumps(table, indent=1))

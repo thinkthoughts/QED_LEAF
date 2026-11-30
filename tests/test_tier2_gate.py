@@ -20,9 +20,11 @@ from qed_leaf.gate.evidence import Evidence
 from qed_leaf.gate.hashing import digest_tree, is_dependency_artifact
 from qed_leaf.integrations import qedsoft
 
+from profiles_under_test import profile_path
+
 REPO = Path(__file__).resolve().parent.parent
 FIX = REPO / "tests" / "fixtures"
-PROFILE = REPO / "protected/profiles/lean-4.33.1-standalone.v2.json"
+PROFILE = profile_path("standalone")
 QUANTUM = REPO / "examples/quantum-arithmetic/candidate/ArithmeticCertificate.lean"
 
 
@@ -76,6 +78,44 @@ class CanonicalHashTests(unittest.TestCase):
         forged._hash_memo = {}
         ok, why = export_mod.compare_statement(exp, forged, "pilot_add_zero", "theorem")
         self.assertFalse(ok); self.assertIn("statement does not match", why)
+
+    @staticmethod
+    def _inductive_export() -> export_mod.Export:
+        # structure T where (n : Nat), i.e. `T : Type` with one constructor `T.mk : Nat → T`
+        exp = export_mod.Export(format_version="3.1.0", records=1)
+        exp.names = {0: "", 1: "T", 2: "T.mk", 3: "Nat", 4: "T.other"}
+        exp.levels = {0: ("zero",), 1: ("succ", 0)}
+        exp.nodes = {0: ("sort", 1), 1: ("const", 1, []), 2: ("const", 3, []), 3: ("forallE", 2, 1)}
+        exp.decls = {"T": export_mod.Decl("T", "inductive", 0, None), "T.mk": export_mod.Decl("T.mk", "ctor", 3, None),
+                     "Nat": export_mod.Decl("Nat", "inductive", 0, None)}
+        exp.ctors = {"T": ["T.mk"], "Nat": []}
+        return exp
+
+    def test_compare_declaration_pins_an_inductive_type_and_its_constructors(self):
+        exp = self._inductive_export()
+        ok, why = export_mod.compare_declaration(exp, exp, "T")
+        self.assertTrue(ok, why); self.assertIn("inductive identical", why)
+        ok, why = export_mod.compare_declaration(exp, exp, "T.mk")
+        self.assertTrue(ok, why)
+        # a constructor whose type changed: `mk : T` instead of `mk : Nat → T`
+        forged = copy.deepcopy(exp)
+        forged.decls["T.mk"].type_idx = 1
+        forged._hash_memo = {}
+        ok, why = export_mod.compare_declaration(exp, forged, "T")
+        self.assertFalse(ok); self.assertIn("T.mk", why); self.assertIn("type does not match", why)
+        # an extra constructor
+        forged = copy.deepcopy(exp)
+        forged.decls["T.other"] = export_mod.Decl("T.other", "ctor", 1, None)
+        forged.ctors["T"] = ["T.mk", "T.other"]
+        ok, why = export_mod.compare_declaration(exp, forged, "T")
+        self.assertFalse(ok); self.assertIn("constructors", why)
+        # the type restated as a definition, or absent
+        forged = copy.deepcopy(exp)
+        forged.decls["T"] = export_mod.Decl("T", "def", 0, 2)
+        ok, why = export_mod.compare_declaration(exp, forged, "T")
+        self.assertFalse(ok); self.assertIn("kind def", why)
+        ok, why = export_mod.compare_declaration(exp, export_mod.Export(format_version="3.1.0", records=1), "T")
+        self.assertFalse(ok); self.assertIn("absent from the candidate", why)
 
     def test_type_closure_separates_statement_axioms_from_proof_axioms(self):
         sorry = export_mod.parse((FIX / "sorry.export.ndjson").read_text(encoding="utf-8"), "3.1.0")
@@ -159,6 +199,17 @@ class ProfileV2Tests(unittest.TestCase):
             with self.assertRaises(profile_mod.ProfileError, msg=why):
                 profile_mod.pin(self._mut(bad))
 
+    def test_source_roots_validate(self):
+        pinned = profile_mod.pin(self._mut(lambda d: d["candidate"].__setitem__("source_roots", ["Development", "GroundTheory"])))
+        self.assertEqual(pinned["candidate"]["source_roots"], ["Development", "GroundTheory"])
+        cand_module = self.base["candidate"]["modules"][0]
+        prot_top = self.base["protected"]["modules"][0].split(".")[0]
+        for roots, why in [(["Development", "Development"], "duplicate"), (["Foo.Bar"], "one path component, not dotted"),
+                           (["1x"], "not a module name"), ([""], "empty"), ("Development", "not a list"),
+                           ([cand_module], "already a candidate module"), ([prot_top], "a protected module's tree")]:
+            with self.assertRaises(profile_mod.ProfileError, msg=why):
+                profile_mod.pin(self._mut(lambda d, r=roots: d["candidate"].__setitem__("source_roots", r)))
+
     def test_windows_job_sandbox_is_advisory_only(self):
         with self.assertRaises(profile_mod.ProfileError):
             profile_mod.pin(self._mut(lambda d: d["sandbox"].update({"mechanism": "windows-job", "network": "unrestricted"})))
@@ -196,6 +247,25 @@ class DependencyVerificationTests(unittest.TestCase):
             self.assertIn("dependency-digest-mismatch", entry["problem"])
             entry = manifest.resolve_dependency({"name": "dep", "url": "u", "rev": "r", "olean_root": str(Path(t) / "missing"), "olean_digest": digest}, {})
             self.assertIn("dependency-missing", entry["problem"])
+
+    def test_a_relative_package_dir_is_found_in_a_staged_copy_and_still_verified(self):
+        # a cluster job copies the pinned packages from a network filesystem into node-local memory: the profile names
+        # them relative to QEDLEAF_DEPS_DIR, and the copy must hash to the pinned digest like the original
+        with tempfile.TemporaryDirectory() as t:
+            original, staged = Path(t) / "lustre" / "packages", Path(t) / "tmp" / "packages"
+            lib = original / "dep" / ".lake" / "build" / "lib" / "lean"
+            lib.mkdir(parents=True)
+            (lib / "Dep.olean").write_bytes(b"olean-bytes")
+            digest, _ = digest_tree(lib, include=is_dependency_artifact)
+            import shutil
+            shutil.copytree(original, staged)
+            pin = {"name": "dep", "url": "u", "rev": "r", "package_dir": "dep", "olean_digest": digest}
+            entry = manifest.resolve_dependency(pin, {"QEDLEAF_DEPS_DIR": str(staged)})
+            self.assertIsNone(entry["problem"], entry)
+            self.assertEqual(entry["package_dir"], str((staged / "dep").resolve()))
+            (staged / "dep" / ".lake" / "build" / "lib" / "lean" / "Dep.olean").write_bytes(b"altered in the copy")
+            entry = manifest.resolve_dependency(pin, {"QEDLEAF_DEPS_DIR": str(staged)})
+            self.assertIn("dependency-digest-mismatch", entry["problem"])
 
     def test_workspace_links_a_pinned_package_into_lake_packages(self):
         with tempfile.TemporaryDirectory() as t:
@@ -299,6 +369,65 @@ class ExternalKernelAndReviewTests(unittest.TestCase):
             self.assertTrue(env["LEAN_PATH"].startswith(str(run.work / ".lake" / "build" / "lib" / "lean")))
             self.assertTrue(env["LEAN_PATH"].endswith(":/tc/lib/lean"))
             self.assertEqual(run.kernel_args(lean4lean), ["--fresh", "Solution"])
+            # {pathsep} is the platform's search-path separator (the 4.35 drafts use it: ':' hard-coded breaks Windows)
+            portable = run._fill("{lib}{pathsep}{toolchain}/lib/lean", subst)
+            self.assertEqual(portable, str(run.work / ".lake" / "build" / "lib" / "lean") + os.pathsep + "/tc/lib/lean")
+
+    def _kernel_run(self, t: str, dependencies: list):
+        from qed_leaf.gate.evidence import Evidence
+        from qed_leaf.gate.manifest import ToolManifest
+        from qed_leaf.gate.pipeline import GateRun
+        run = GateRun(PROFILE, REPO / "protected", REPO / "examples" / "pilot-candidate", Path(t))
+        run.profile = profile_mod.load(PROFILE)
+        run.manifest = ToolManifest(toolchain_root="/tc", binaries={"paranoid": {"path": "/tc/bin/leanchecker-paranoid"}},
+                                    dependencies=dependencies)
+        run.work = Path(t) / "work"
+        run.run_dir = Path(t) / "run"
+        run.run_dir.mkdir()
+        run._candidate_export_file = run.run_dir / "Solution.export.ndjson"
+        run.evidence = Evidence(profile_id="p", profile_digest="d")
+        return run
+
+    def test_kernel_lean_path_carries_the_pinned_dependencies(self):
+        # a kernel replaying the workspace's .olean files must find the modules of every pinned dependency
+        # (first cluster rehearsal: leanchecker-paranoid exit 1 in 2.7 s on a Mathlib candidate)
+        deps = [{"name": "mathlib", "package_dir": "/deps/mathlib", "olean_root": "/deps/mathlib/lib"},
+                {"name": "batteries", "package_dir": "/deps/batteries", "olean_root": "/deps/batteries/lib"}]
+        with tempfile.TemporaryDirectory() as t:
+            run = self._kernel_run(t, deps)
+            lib = str(run.work / ".lake" / "build" / "lib" / "lean")
+            subst = run._kernel_subst({"name": "paranoid"})
+            self.assertEqual(subst["{lean_path}"], os.pathsep.join([lib, "/deps/mathlib/lib", "/deps/batteries/lib", "/tc/lib/lean"]))
+            self.assertEqual(subst["{deps}"], os.pathsep.join(["/deps/mathlib/lib", "/deps/batteries/lib"]))
+            run.manifest.dependencies = []
+            subst = run._kernel_subst({"name": "paranoid"})
+            self.assertEqual(subst["{lean_path}"], os.pathsep.join([lib, "/tc/lib/lean"]))   # no empty entry
+            self.assertEqual(subst["{deps}"], "")
+
+    def test_kernel_rows_may_read_the_pinned_dependencies_and_write_nothing(self):
+        from unittest import mock
+        from qed_leaf.gate import pipeline
+        from qed_leaf.gate.runner import ProcessRecord
+        deps = [{"name": "mathlib", "package_dir": "/deps/mathlib", "olean_root": "/deps/mathlib/lib"}]
+        with tempfile.TemporaryDirectory() as t:
+            run = self._kernel_run(t, deps)
+            run.profile.doc["checkers"].append({"name": "paranoid", "required": False, "kind": "standalone", "role": "kernel",
+                                                "args": ["--fresh", "{module}"], "cwd": "work",
+                                                "env": {"LEAN_PATH": "{lean_path}"},
+                                                "exit_codes": {"0": "accepted", "1": "rejected"}})
+            seen = []
+            def fake_run(command, cwd, limits, spec, *a, **k):
+                seen.append((command, cwd, spec))
+                return ProcessRecord(command, 0, None, "ok", "", 0.1)
+            with mock.patch.object(pipeline, "run", fake_run):
+                run._run_external_kernels()
+            (command, cwd, spec), = seen
+            self.assertEqual(command, ["/tc/bin/leanchecker-paranoid", "--fresh", "Solution"])
+            self.assertEqual(cwd, run.work)
+            self.assertIn("/deps/mathlib", spec.readable)
+            self.assertIn("/deps/mathlib/lib", spec.readable)
+            self.assertEqual(spec.writable, [])
+            self.assertIn("/deps/mathlib/lib", spec.env["LEAN_PATH"].split(os.pathsep))
 
     def test_candidate_files_under_a_protected_module_name_are_refused(self):
         # red team r13: a shipped Challenge.lean (or Challenge/Extra.lean) is refused, never built or ignored
@@ -336,6 +465,90 @@ class ExternalKernelAndReviewTests(unittest.TestCase):
             self.assertEqual(digest(json.loads(path.read_text(encoding="utf-8"))), rid)   # report untouched
             (Path(t) / "reports" / f"{rid}.json").write_text(json.dumps({**report, "formal_verification": "failed"}), encoding="utf-8")
             self.assertEqual(cli.main(["review", "--report", str(path), "--reviewer", "mallory", "--decision", "match"]), 2)
+
+
+class SourceRootTests(unittest.TestCase):
+    """`candidate.source_roots`: module trees admitted without a root file of their own (a development laid out as
+    `Main.lean` plus `Development/…`, `GroundTheory/…`). Refusals, pins and limits are exactly as for any candidate."""
+    LIMITS = {"max_files": 20, "max_source_bytes": 1 << 20}
+    TC = "leanprover/lean4:v4.33.1"
+
+    @staticmethod
+    def _tree(root: Path, files: dict) -> Path:
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        return root
+
+    def test_files_under_a_source_root_belong_to_the_candidate(self):
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Main.lean": "import Development.A\n", "Development/A.lean": "def a := 1\n",
+                                        "Development/B/C.lean": "def c := 1\n", "Other/D.lean": "def d := 1\n",
+                                        "README.md": "notes\n"})
+            report = workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, protected_modules=["Challenge"],
+                                                 source_roots=["Development"])
+            self.assertEqual(sorted(report.files), ["Development/A.lean", "Development/B/C.lean", "Main.lean"])
+            self.assertEqual(sorted(report.ignored), ["Other/D.lean", "README.md"])
+            self.assertEqual(report.source_roots, ["Development"])
+            self.assertEqual(report.modules, ["Main"])
+            without = workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, protected_modules=["Challenge"])
+            self.assertEqual(list(without.files), ["Main.lean"])
+            # the source-root files are part of the certified candidate source digest
+            self.assertNotEqual(report.digest, without.digest)
+
+    def test_only_the_candidate_modules_need_a_root_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Development/A.lean": "def a := 1\n"})
+            with self.assertRaises(ValueError):          # Main.lean is missing; Development.lean never is required
+                workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, source_roots=["Development"])
+
+    def test_refusals_and_pin_files_are_unchanged_under_source_roots(self):
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Main.lean": "-- main\n", "Development/A.lean": "def a := 1\n",
+                                        "Challenge.lean": "theorem c : True := sorry\n", "lakefile.toml": 'name = "x"\n'})
+            (cand / "Development" / "A.olean").write_bytes(b"an artifact is refused under a source root too")
+            report = workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, protected_modules=["Challenge"],
+                                                 source_roots=["Development"])
+            self.assertEqual(sorted(report.refused), ["Challenge.lean", "Development/A.olean"])
+            self.assertFalse(report.pins_match)
+
+    def test_module_paths_are_lean_identifiers_not_ascii(self):
+        # the Riemann Hypothesis development: `Divisors₂/…` (a subscript) and `HypothesesZ'.lean` (primes). An ASCII-only
+        # pattern left such files out of the workspace, and the build that imported them failed 14 hours in.
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Main.lean": "-- main\n", "Development/Divisors₂/IsTypeIsRealConst.lean": "-- a\n",
+                                        "Development/HypothesesZ'.lean": "-- b\n", "Development/HypothesesZ''.lean": "-- c\n",
+                                        "Development/DataParams₂.lean": "-- d\n", "Development/ορισμός.lean": "-- e\n"})
+            report = workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, source_roots=["Development"])
+            self.assertEqual(sorted(report.files), sorted(["Main.lean", "Development/Divisors₂/IsTypeIsRealConst.lean",
+                                                          "Development/HypothesesZ'.lean", "Development/HypothesesZ''.lean",
+                                                          "Development/DataParams₂.lean", "Development/ορισμός.lean"]))
+            self.assertEqual((report.unnameable, report.ignored), ([], []))
+
+    def test_unnameable_lean_files_in_a_candidate_tree_stop_the_gate(self):
+        # a .lean file inside a candidate tree whose path is no module name is reported, never silently left out;
+        # outside the candidate's trees it is ignored as before
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Main.lean": "-- main\n", "Development/bad-name.lean": "-- x\n",
+                                        "Development/has space.lean": "-- y\n", "Development/2digits.lean": "-- z\n",
+                                        "Development/A.lean": "-- ok\n", "Other/bad-name.lean": "-- elsewhere\n"})
+            report = workspace.inspect_candidate(cand, ["Main"], self.TC, self.LIMITS, source_roots=["Development"])
+            self.assertEqual(sorted(report.unnameable), ["Development/2digits.lean", "Development/bad-name.lean",
+                                                         "Development/has space.lean"])
+            self.assertEqual(sorted(report.files), ["Development/A.lean", "Main.lean"])
+            self.assertEqual(report.ignored, ["Other/bad-name.lean"])
+        for name in ("Divisors₂", "Hypotheses'", "Step!"):
+            self.assertTrue(profile_mod.SOURCE_ROOT.fullmatch(name), name)
+        for name in ("Foo.Bar", "2x", "a-b", ""):
+            self.assertFalse(profile_mod.SOURCE_ROOT.fullmatch(name), name)
+
+    def test_source_root_files_count_against_the_limits(self):
+        with tempfile.TemporaryDirectory() as t:
+            cand = self._tree(Path(t), {"Main.lean": "-- main\n", **{f"Development/M{i}.lean": "def x := 1\n" for i in range(5)}})
+            with self.assertRaises(ValueError):
+                workspace.inspect_candidate(cand, ["Main"], self.TC, {"max_files": 3, "max_source_bytes": 1 << 20},
+                                            source_roots=["Development"])
 
 
 class AdapterAndBatchTests(unittest.TestCase):

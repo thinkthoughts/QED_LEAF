@@ -29,10 +29,33 @@ OBLIGATIONS = ("nonvacuous", "complexity", "refinement", "runtime")
 ASSURANCE_LEVELS = ("advisory", "standard", "high")
 CHECKER_KINDS = ("toolchain", "standalone", "lake", "internal")
 CHECKER_ROLES = ("checker", "kernel")
+REPLAY_MODES = ("fresh", "per-module")
 STATES_IN_TABLE = ("accepted", "rejected", "unsupported", "crash")
 SANDBOX_MECHANISMS = ("landlock", "windows-job")
+# the binaries every profile pins from the toolchain; `kind: toolchain` checkers and exporters add to them
+BASE_TOOLCHAIN_BINARIES = ("lean", "lake", "leanchecker")
+# `kind: toolchain` checkers that are pipeline steps run through lake, not binaries of their own
+TOOLCHAIN_STEPS = ("lean-build", "leanchecker")
 from ..model import NAME  # one definition of a valid Lean declaration name, shared with the analyzer
 SHA256 = re.compile(r"[a-f0-9]{64}")
+from .workspace import MODULE_COMPONENT  # noqa: E402  (one spelling of a module-name path component)
+SOURCE_ROOT = re.compile(MODULE_COMPONENT)
+
+
+def toolchain_binaries(doc: dict) -> dict[str, str]:
+    """Binary name -> executable in the pinned toolchain's ``bin``: ``lean``, ``lake`` and ``leanchecker`` always,
+    plus every checker and the exporter the profile declares as ``kind: toolchain`` (Lean 4.35 bundles
+    ``leanexport``, ``leanchecker-paranoid``, ``con-leche``, ``con-ron``, ``nanoda_bin`` and ``lean4lean``). A
+    checker's key is its name and its value the executable (``nanoda`` -> ``nanoda_bin``); the exporter is keyed by
+    its executable, as the pipeline looks it up."""
+    names = {n: n for n in BASE_TOOLCHAIN_BINARIES}
+    exp = doc.get("exporter")
+    if isinstance(exp, dict) and exp.get("kind") == "toolchain" and isinstance(exp.get("executable"), str):
+        names[exp["executable"]] = exp["executable"]
+    for chk in doc.get("checkers") or []:
+        if isinstance(chk, dict) and chk.get("kind") == "toolchain" and chk.get("name") not in TOOLCHAIN_STEPS:
+            names[chk["name"]] = chk.get("executable") or chk["name"]
+    return names
 
 
 class ProfileError(ValueError):
@@ -100,6 +123,8 @@ def validate(doc: dict) -> None:
         _require(chk.get("kind") in CHECKER_KINDS, f"checker {chk['name']} kind must be one of {CHECKER_KINDS}")
         _require(chk.get("role", "checker") in CHECKER_ROLES, f"checker {chk['name']} role must be one of {CHECKER_ROLES}")
         _require("args" not in chk or _is_str_list(chk["args"]) or chk["args"] == [], f"checker {chk['name']} args must be strings")
+        _require("executable" not in chk or (isinstance(chk["executable"], str) and chk["executable"]),
+                 f"checker {chk['name']} executable must be a name")
         table = chk.get("exit_codes")
         _require(isinstance(table, dict) and table, f"checker {chk['name']} needs a pinned exit_codes table")
         for code, state in table.items():
@@ -110,8 +135,23 @@ def validate(doc: dict) -> None:
                  f"checker {chk['name']}: only exit 0 may map to accepted")
         if chk["kind"] == "standalone":
             _require(chk["name"] in bins, f"standalone checker {chk['name']} needs a pinned binary digest")
-        _require(chk.get("role") != "kernel" or chk["kind"] == "standalone", f"kernel {chk['name']} must be a standalone binary")
+        if chk["kind"] == "toolchain" and chk["name"] not in TOOLCHAIN_STEPS:
+            _require(chk["name"] in bins, f"toolchain checker {chk['name']} needs the pinned digest of its bundled binary")
+        _require(chk.get("role") != "kernel" or chk["kind"] in ("standalone", "toolchain"),
+                 f"kernel {chk['name']} must be a standalone or toolchain-bundled binary")
+        # the replay's shape: `leanchecker` alone takes a mode (`fresh`: the toolchain binary over the whole closure in
+        # one process; `per-module`: Lean's kernel replay module by module in `jobs` processes, qed_leaf/Replay.lean)
+        _require("mode" not in chk or (chk["name"] == "leanchecker" and chk["mode"] in REPLAY_MODES),
+                 f"checker {chk['name']}: mode is a leanchecker setting, one of {REPLAY_MODES}")
+        _require("jobs" not in chk or (chk["name"] == "leanchecker" and isinstance(chk["jobs"], int)
+                                       and not isinstance(chk["jobs"], bool) and 1 <= chk["jobs"] <= 4096),
+                 f"checker {chk['name']}: jobs is the leanchecker replay's process count, 1..4096")
+        # `solo`: a kernel row that runs after every other checker, alone (it needs the node to itself)
+        _require("solo" not in chk or (isinstance(chk["solo"], bool) and chk.get("role") == "kernel"),
+                 f"checker {chk['name']}: solo is a boolean for kernel rows")
     _require("lean-build" in names, "profile must include the lean-build checker")
+    if exp["kind"] == "toolchain":
+        _require(exp["executable"] in bins, f"toolchain exporter {exp['executable']} needs the pinned digest of its bundled binary")
     _require("comparator" not in names, "the comparator checker was retired; use statement-match / definition-hole / protected-audit")
 
     sb = doc.get("sandbox")
@@ -156,6 +196,14 @@ def validate(doc: dict) -> None:
     cand = doc.get("candidate")
     _require(isinstance(cand, dict) and _is_str_list(cand.get("modules")) and cand["modules"], "candidate needs modules")
     _require(not set(prot["modules"]) & set(cand["modules"]), "protected and candidate modules must be disjoint")
+    # source_roots: top-level module trees (`Development/…`) whose files belong to the candidate without a root file
+    # of their own. They are built only as far as `candidate.modules` import them, and they are candidate code
+    # everywhere the Gate asks "is this the candidate's?" (the initializer scan included).
+    roots = cand.get("source_roots", [])
+    _require(roots == [] or (_is_str_list(roots) and all(SOURCE_ROOT.fullmatch(r) for r in roots)),
+             "candidate.source_roots must be distinct top-level module names")
+    reserved = set(cand["modules"]) | {m.split(".")[0] for m in prot["modules"]}
+    _require(not set(roots) & reserved, "candidate.source_roots must be disjoint from the candidate and protected modules")
 
     targets = doc.get("targets")
     _require(isinstance(targets, list) and targets, "targets must be nonempty")
@@ -278,5 +326,5 @@ def verify_against_index(profile: Profile, index_path: Path) -> None:
              f"profile {profile.id} digest {profile.digest[:12]} is not the one recorded in the protected index")
 
 
-__all__ = ["Profile", "ProfileError", "SCHEMA", "STANDARD_AXIOMS", "canonical", "compute_digest", "dump", "load",
-           "pin", "validate", "validate_axiom_patterns", "verify_against_index"]
+__all__ = ["BASE_TOOLCHAIN_BINARIES", "Profile", "ProfileError", "SCHEMA", "STANDARD_AXIOMS", "canonical", "compute_digest",
+           "dump", "load", "pin", "toolchain_binaries", "validate", "validate_axiom_patterns", "verify_against_index"]

@@ -21,6 +21,16 @@ DEFAULT_EXIT_TABLES: dict[str, dict[str, str]] = {
     # independent kernels: exit 0 accept, exit 1 reject; anything else is a crash
     "nanoda": {"0": "accepted", "1": "rejected"},
     "lean4lean": {"0": "accepted", "1": "rejected"},
+    # con-ron (con-leche ported to Rust) keeps con-leche's exit codes, the Lean Kernel Arena's contract:
+    # 0 accepted, 1 rejected, 2 declined (an axiom it does not recognise), 3 usage/malformed/internal
+    "con-ron": {"0": "accepted", "1": "rejected", "2": "unsupported", "3": "crash"},
+    # lean-inductive-models (the official kernel plus models of inductive types): the same arena contract,
+    # 2 = a generation route declined an unsupported inductive
+    "ind-models": {"0": "accepted", "1": "rejected", "2": "unsupported", "3": "crash"},
+    # the toolchain's replay checker that re-parses the export instead of reading .olean files
+    "leanchecker-paranoid": {"0": "accepted", "1": "rejected"},
+    # `lake comparator --paranoid`: 0 the solution is okay, 1 a judgement against it, 2 a setup problem (no verdict)
+    "lake-paranoid": {"0": "accepted", "1": "rejected", "2": "crash"},
     # exporters: only success is meaningful; failures make the export absent
     "lean4export": {"0": "accepted"},
     "leanexport": {"0": "accepted"},

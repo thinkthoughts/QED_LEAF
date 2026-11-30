@@ -57,6 +57,11 @@ def explain(profile_doc: dict, ev: dict) -> dict:
     rejected_authoritative = False
     incomplete = False
     disagreement = bool(ev.get("disagreement"))
+    for d in ev.get("disagreements", []) or []:
+        # recorded by the pipeline: a kernel row (required or advisory) rejecting what the Lean kernel accepted, or
+        # the export-side and Lean-side ledgers disagreeing; the Lean policy reads the flag, this names the cause
+        who = d.get("checker") or d.get("kind") or "a checker"
+        reasons.append(f"{who} disagreed on {d.get('target')}: {d.get('diagnostic') or d.get('kind') or 'recorded disagreement'}")
     for t in targets:
         for c in required:
             state = _cell(ev, c, t)

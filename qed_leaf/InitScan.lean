@@ -30,14 +30,19 @@ def readArgs : IO Json := do
 def argStrings (j : Json) (key : String) : IO (List String) :=
   IO.ofExcept (j.getObjValAs? (List String) key)
 
-/-- Every declaration of the listed modules that carries `[init]` or `[builtin_init]`, with the
-initialising function it names (`null` for an anonymous `initialize do …` block, which is its own
-`IO Unit` initialiser). -/
-def scan (modules : List String) : IO (Array Json) := do
+/-- A module belongs to the candidate when it is one of the `roots` or lies under one: `Solution.Helper`
+is the candidate's as much as `Solution` is (red team r24), and so is every module of a source-root tree. -/
+def underRoots (roots : List String) (moduleName : String) : Bool :=
+  roots.any fun r => moduleName == r || moduleName.startsWith (r ++ ".")
+
+/-- Every declaration of the candidate's modules (see `underRoots`) that carries `[init]` or
+`[builtin_init]`, with the initialising function it names (`null` for an anonymous `initialize do …`
+block, which is its own `IO Unit` initialiser). `modules` are imported; `roots` classify. -/
+def scan (modules : List String) (roots : List String) : IO (Array Json) := do
   let imports : Array Import := modules.toArray.map fun m => { module := m.toName }
   let env ← importModules imports {} (trustLevel := 0) (loadExts := false)
   let inModule (n : Name) : Bool := match env.getModuleIdxFor? n with
-    | some idx => modules.contains env.header.moduleNames[idx.toNat]!.toString
+    | some idx => underRoots roots env.header.moduleNames[idx.toNat]!.toString
     | none => false
   -- `hasInitAttr` sees only *named* initialisers (`initialize foo : T ← act`); an anonymous
   -- `initialize do …` block is an `IO Unit` initialiser whose attribute parameter is anonymous and is
@@ -64,5 +69,10 @@ elab_rules : command
   | `(qed_leaf_initscan) => do
     let rows ← liftTermElabM do
       let j ← QEDLeafInitScan.readArgs
-      QEDLeafInitScan.scan (← QEDLeafInitScan.argStrings j "modules")
+      let modules ← QEDLeafInitScan.argStrings j "modules"
+      -- `roots` is optional: without it the imported modules themselves are the roots
+      let roots := match j.getObjValAs? (List String) "roots" with
+        | .ok rs => rs
+        | .error _ => modules
+      QEDLeafInitScan.scan modules roots
     logInfo ("QED_LEAF_INIT=" ++ (Json.arr rows).compress)

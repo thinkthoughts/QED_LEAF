@@ -28,7 +28,7 @@ def closure_digests_from_certificate(cert_path: Path) -> dict:
 
 
 def is_stale(cert_path: Path, candidate_dir: Path, protected_spec_dir: Path,
-             candidate_modules: list[str]) -> dict:
+             candidate_modules: list[str], source_roots: list[str] | tuple = ()) -> dict:
     """Recompute the candidate source digest and compare with the certificate.
 
     Returns {stale: bool, changed: [...], reason}. A missing file or any digest
@@ -39,7 +39,8 @@ def is_stale(cert_path: Path, candidate_dir: Path, protected_spec_dir: Path,
     recorded = closure_digests_from_certificate(cert_path)
     try:
         report = workspace.inspect_candidate(candidate_dir, candidate_modules,
-                                             profile_toolchain="", limits={"max_files": 1000, "max_source_bytes": 8 << 20})
+                                             profile_toolchain="", limits={"max_files": 1000, "max_source_bytes": 8 << 20},
+                                             source_roots=source_roots)
     except (ValueError, OSError) as error:
         return {"stale": True, "changed": [], "reason": f"candidate no longer inspectable: {error}"}
     current = digest_json({k: v for k, v in report.files.items()})
