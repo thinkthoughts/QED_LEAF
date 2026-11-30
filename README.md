@@ -1,5 +1,7 @@
 # QED_LEAF
 
+<img src="docs/logo.png" alt="QED_LEAF" width="316">
+
 QED_LEAF is a reproducible assurance-and-release system for Lean 4 proofs. It answers a narrow, important question — *may this development be released under this exact assurance profile?* — and answers it **fail-closed**: `passed`, `failed`, or `inconclusive`, where only a pinned pipeline (Lean + independent checkers + a formalized policy) can ever produce `passed`.
 
 It is built as three strictly separated layers:
