@@ -96,12 +96,10 @@ replaying each module against its imports with every imported body visible, as \
 accepts every module of the import closure but six and needs more than 1.25\,TB for each of those; replayed
 against the view their compiler had checked them against, where unexposed definitions are opaque, the same six
 modules are accepted in minutes with the process below 6\,GiB; and nothing is rejected anywhere. A
-complementary advisory study measures
-statement-comparison methods with Lean-refuted mutants and meaning-preserving controls: on 279 variants of 24
-core-Lean theorems a logic-only equivalence check recognises all 96 rewordings and accepts none of the 93
-refuted variants, with theorem-level bootstrap intervals and abstention reported. A preregistered,
-held-out evaluation with Lean~4.35 baselines, an extended attack catalog and ablations is proposed; the pilot
-counts are descriptive and are not evidence of general effectiveness.
+small advisory pilot on statement comparison is reported briefly: on 279 variants of 24 core-Lean theorems a
+logic-only equivalence check recognises all 96 rewordings and accepts none of the 93 refuted variants. The
+protocol of a held-out confirmatory evaluation is in the repository and has not been run; the pilot counts are
+descriptive and are not evidence of general effectiveness.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -140,9 +138,9 @@ a candidate tampering with the specification's build outputs (Sections~\ref{sec:
 Twenty attack fixtures and three legitimate candidates, each pinned to its verdict and to the safeguard that
 decides it; con-leche required and five further independent checkers recorded per fixture; and a preregistered
 head-to-head with \code{lake comparator} (Section~\ref{sec:pilot}).
-\item \textbf{A certificate-grounded fidelity evaluation protocol.} Lean-refuted mutants and by-construction
-controls, theorem-level uncertainty, explicit abstention, and a held-out confirmatory design
-(Sections~\ref{sec:fidelity} and~\ref{sec:study}).
+\item \textbf{A certificate-grounded way to measure statement-comparison advice.} Lean-refuted mutants and
+by-construction controls, theorem-level uncertainty and explicit abstention, on a small pilot; the held-out
+confirmatory design is specified in the repository (Sections~\ref{sec:fidelity} and~\ref{sec:eval-fidelity}).
 \item \textbf{Results at scale, and an observation about re-checking.} The Gate on two editions of a GRH
 development, which pass, and on the 59,238-module Riemann Hypothesis development, where three independent
 kernels accept the whole export and every module replays under Lean's kernel, all but six against the view
@@ -182,8 +180,8 @@ agreement with an approved formal specification (a release requirement) from sem
 from the human judgement of informal intent (a recorded review).
 
 \paragraph{Version discipline.} The catalog and the head-to-head are measured under Lean~4.35.0, with the same
-suite under 4.33.1 and 4.37.0-rc1 in one CI matrix; the targeted checks and the fidelity pilot are earlier
-measurements under 4.33.1; the runs at scale use 4.35.0 (GRH) and 4.37.0-rc1 (RH). Results are reported per
+suite under 4.33.1 and 4.37.0-rc1 in one CI matrix; the fidelity pilot is an earlier
+measurement under 4.33.1; the runs at scale use 4.35.0 (GRH) and 4.37.0-rc1 (RH). Results are reported per
 toolchain, and support for a checker is claimed only after a compatible run, never from its name
 (Section~\ref{sec:kernels} shows why).
 
@@ -342,8 +340,7 @@ Section~\ref{sec:rh-scaling});
 Every backend result records the input artifact digest, command and flags, binary digest, exit code,
 duration, resources and a normalised state from a pinned exit table; a state absent from the table, a timeout,
 an out-of-memory kill or a crash can never map to \code{accepted}. On a Lean~4.35 profile the approved
-Lake/Comparator path is one more required checker, not a replacement for the steps above
-(Section~\ref{sec:study}).
+Lake/Comparator path is one more required checker, not a replacement for the steps above.
 
 \begin{figure}[!htbp]\centering
 \begin{tikzpicture}[node distance=4mm and 7mm]
@@ -363,42 +360,13 @@ between stages.}\label{fig:chain}
 \subsection{A policy written and proved in Lean}\label{sec:policy}
 The release decision is the Lean function \code{QEDLeaf.decide : Profile} $\to$ \code{Evidence} $\to$
 \code{Outcome}, compiled into the executable the Gate calls (its digest is in every certificate). The policy
-consults only the part of the profile and evidence shown in Listing~\ref{lst:types}; both mirror the JSON
-schemas the Gate writes, and \code{Json.lean} parses them.
-
-\begin{lstlisting}[caption={The policy's types (\code{policy/QEDLeafPolicy/Types.lean}, abbreviated; several fields of one type are written on one line).},label={lst:types}]
-inductive Outcome where | passed | failed | inconclusive
-
-structure Checker where  name : String;  required : Bool
-structure Target where
-  name kind : String                       -- kind: "theorem" | "definition"
-  obligations : List String                -- nonvacuous | complexity | refinement | runtime
-  witness bound_theorem relation_theorem : Option String := none
-structure AxiomPattern where
-  pattern : String                         -- "{target}.<suffix>[*]"
-  trust : String                           -- the declared trust, verbatim in every certificate
-structure Profile where
-  id digest : String
-  checkers : List Checker
-  permitted_axioms : List String
-  permitted_axiom_patterns : List AxiomPattern := []
-  permitted_execution_boundaries : List String
-  targets : List Target
-
-structure Cell where  checker target state : String      -- state: accepted | rejected | ...
-structure LedgerRow where  target : String;  logical execution : List String
-structure ObligationRow where  target obligation : String;  satisfied : Bool
-structure Evidence where
-  schema : String
-  profile : ProfileRef                     -- id and digest the evidence was produced for
-  toolchain_matches sandbox_ok protected_digest_matches
-    candidate_pins_match export_well_formed : Bool
-  targets_present : List String
-  matrix : List Cell                       -- one cell per (checker, target)
-  ledgers : List LedgerRow
-  obligations : List ObligationRow
-  disagreement : Bool
-\end{lstlisting}
+consults only a small part of the profile and of the evidence (\code{policy/QEDLeafPolicy/Types.lean}): from
+the profile its identity and digest, the checkers with their \emph{required} flags, the permitted axioms and
+target-scoped axiom patterns, the permitted execution boundaries and the targets with their obligations; from the
+evidence the profile it was produced for, five environment flags (toolchain, sandbox, protected digest, candidate
+pins, well-formed export), the targets present, one cell per checker and target, the two ledgers per target, the
+obligation rows and the disagreement flag. Both mirror the JSON schemas the Gate writes, and \code{Json.lean}
+parses them.
 
 The decision is three Boolean predicates in the order of Equation~\eqref{eq:decide}:
 \begin{lstlisting}[caption={The decision (\code{Decide.lean}). \code{authoritative} lists the checkers whose rejection may yield \fail{}: \code{lean-build}, \code{leanchecker}, \code{statement-match}, \code{definition-hole}, \code{protected-audit}, \code{vacuity-probe}, \code{ledger-audit}, \code{target-exists}, \code{obligations}.}]
@@ -420,27 +388,9 @@ def decide (p : Profile) (e : Evidence) : Outcome :=
 An axiom is permitted for a target by exact name or by a pattern \code{\{target\}.<suffix>[*]} that may only
 extend the target's own name; \code{patternMatches} is written over \code{List Char} (Lean~4.33's string
 functions carry \code{Classical.choice}), and a Python copy is tested against it. Table~\ref{tab:theorems}
-groups the 20 theorems; Listing~\ref{lst:theorems} gives the four that carry the most weight. Their proofs use
+groups the 20 theorems; their statements are in \code{policy/QEDLeafPolicy/Theorems.lean}. Their proofs use
 only \code{propext}, \code{Quot.sound} and \code{Classical.choice} (the last through \code{String.toList}),
 which CI re-checks on every run and refuses otherwise.
-
-\begin{lstlisting}[caption={Statements of the master characterisation and three consequences (\code{Theorems.lean}; Unicode quantifiers and connectives written in ASCII).},label={lst:theorems}]
-theorem decide_passed_iff (p : Profile) (e : Evidence) :
-    decide p e = .passed <-> passedConditions p e = true
-
-theorem passed_conditions (p : Profile) (e : Evidence) (h : decide p e = .passed) :
-    profileMatches p e = true /\ envOk e = true /\ allPresent p e = true /\
-    allAccepted p e = true /\ ledgersOk p e = true /\ obligationsOk p e = true /\
-    e.disagreement = false
-
-theorem passed_axioms_named_or_scoped (p : Profile) (e : Evidence) (h : decide p e = .passed) :
-    forall t in p.targetNames, exists l in e.ledgers, l.target = t /\
-      forall a in l.logical, a in p.permitted_axioms \/
-        exists pat in p.permitted_axiom_patterns, patternMatches l.target pat.pattern a = true
-
-theorem failed_environment (p : Profile) (e : Evidence) (h : decide p e = .failed) :
-    envOk e = true /\ profileMatches p e = true
-\end{lstlisting}
 
 \begin{table}[!htbp]\centering\small
 \caption{The 20 theorems proved about the release policy (\code{policy/QEDLeafPolicy/Theorems.lean}).}\label{tab:theorems}
@@ -562,7 +512,8 @@ still checks (synchronously; Lean~$\geq$4.19 otherwise defers theorem checking a
 a survivor is a candidate weakness, not a verdict. \emph{Red-team generation:} \code{qed-leaf redteam}
 derives \code{sorry}, axiom, \code{native\_decide} and substitution variants of an honest candidate; its textual
 scanner is a convenience, never a security oracle---the Gate's catalog (Section~\ref{sec:redteam}) is authored
-by hand.
+by hand. Live experiments with each probe and with the protected-specification checks are recorded in the
+repository's supplement (\code{docs/paper/supplement.md}).
 
 \subsection{Statement comparison and certified labels}\label{sec:fidelity}
 The Gate's \code{statement-match} is exact, so a correct formalisation worded differently fails it. The
@@ -589,8 +540,8 @@ honest only because its tactics cannot do mathematics: a true-but-different stat
 (a search observation, not a certificate of difference), and the hypothesis-use rule is a syntactic test on
 the engine's own proof, which the fixed script cannot game but which does not establish semantic dependence.
 The implications are proved between the closed statements, not pointwise over a shared domain, so
-\emph{stronger}/\emph{weaker} are one-way implication evidence, not certified strictness. The confirmatory
-study (Section~\ref{sec:study}) compares pointwise under shared binders, where $P(x)\leftrightarrow Q(x)$ and a
+\emph{stronger}/\emph{weaker} are one-way implication evidence, not certified strictness. The planned
+confirmatory study (its protocol is in the repository) compares pointwise under shared binders, where $P(x)\leftrightarrow Q(x)$ and a
 separating witness $\exists x,\,\neg(P(x)\leftrightarrow Q(x))$ are the certificates, and routes closed
 statements to structural matching.
 
@@ -623,8 +574,7 @@ con-leche, con-ron, nanoda (\code{nanoda\_bin} 0.4.19) and lean4lean, each pinne
 is built from commit \code{86caadd}. The same job matrix ran the whole suite under Lean~4.33.1, the toolchain of
 the first report (its tools built from source: \code{lean4export} \code{15f6055}, con-leche \code{c431b1ca}, nanoda
 \code{7357334}, lean4lean \code{67f63b0}), and under Lean~4.37.0-rc1, with the same verdict on every fixture. The
-targeted checks of Section~\ref{sec:checks} and the fidelity pilot of Section~\ref{sec:eval-fidelity} are earlier
-measurements (Lean~4.33.1; the analyzer, con-leche and nanoda also on Windows~11, Python~3.13) and say so.
+fidelity pilot of Section~\ref{sec:eval-fidelity} is an earlier measurement (Lean~4.33.1) and says so.
 
 \subsection{Adversarial candidates}\label{sec:redteam}
 Table~\ref{tab:redteam} lists the Gate's red-team catalog against the pilot specification (two protected
@@ -757,8 +707,8 @@ registration's table: 69 matches, 0 mismatches; Table~\ref{tab:headtohead}). Nei
 of the axiom, statement, kernel or resource classes. Every comparator mode accepts the five execution-trust
 fixtures (r05, r18, r19, r20, r24): kernel-valid, axiom-free proofs through code the kernel never checks, which
 the Gate rejects through its execution ledger. That is a requirement outside the comparator's stated scope, not
-an unsoundness of the comparator; by the registration's rule, $H_1$ of Section~\ref{sec:study} is confirmed on
-this class. B2 and B3 accept the workspace- and pin-integrity fixtures r09, r13, r14 and r16 under the operator
+an unsoundness of the comparator; by the registration's rule, its hypothesis (no false pass by the Gate, and at
+least one requirement enforced that the configured baseline does not enforce) is confirmed on this class. B2 and B3 accept the workspace- and pin-integrity fixtures r09, r13, r14 and r16 under the operator
 model; for r09, r14 and r16 the shipped files never reach the judgement (the comparator rebuilds from source,
 exports the challenge before the solution and is invoked by absolute path), so the acceptance is safe and the
 Gate's refusal is a difference in what is admitted, not in what is judged; B3x closes r13, as predicted. r17 is
@@ -805,69 +755,18 @@ Fixture & Class & Gate & B2 & B3 & B3x \\\midrule
 \bottomrule\end{tabular}
 \end{table}
 
-\subsection{Targeted checks and probes}\label{sec:checks}
-Table~\ref{tab:checks} summarises live experiments in which each check was given exactly the failure it
-targets. Probe outcomes are advice.
-
-\begin{table}[!htbp]\centering\small
-\caption{Live experiments for the protected-specification checks and the advisory probes (Windows~11,
-Lean~4.33.1, milestone M9).}\label{tab:checks}
-\begin{tabularx}{\linewidth}{@{}P{0.36\linewidth}L@{}}\toprule
-Experiment & Outcome \\\midrule
-weakened statement (\dots\ $\vee$ \code{True}) & fails \code{statement-match} only \\
-a protected definition changed & fails \code{definition-hole}, naming that definition \\
-specification built on \code{def f := sorry} & fails \code{protected-audit} with \code{sorryAx} in the type's axioms, while \code{statement-match} passes \\
-tampered dependency digest; dependency absent & \inc{} (digest mismatch); \inc{} (build failed) \\
-semantic mutation of two certificate bounds & ``$\times 2$'' of an upper bound killed, ``$+1$'' survived; threshold ``$\to 0$'' killed, ``$\times 2$'' survived; an unreferenced definition reported unrelated; survival alone proves nothing \\
-vacuity: $n<3\wedge n>5$ & \emph{contradictory}, reviewer required \\
-vacuity: $n<3\wedge 0<n\vdash n<10$ & $0<n$ not load-bearing in that proof \\
-Windows job object & a 128\,MiB job kills a 400\,MiB allocation; a leaked variable does not reach the child; a wall-clock kill takes the tree in under 8\,s; no filesystem or network containment \\
-\bottomrule\end{tabularx}
-\end{table}
-
 \subsection{Statement-comparison advice}\label{sec:eval-fidelity}
 The benchmark derives 279 well-formed variants from 24 proved theorems in core Lean: 183 mutants (93 refuted
-by Lean, 56 proved true, 34 undetermined) and 96 controls, with no ill-typed variant discarded.
-Table~\ref{tab:fidelity} reports the checkers; Table~\ref{tab:abstention} the abstention; the per-operator
-breakdown is in Appendix~\ref{app:operators}.
-
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Comparison methods on 279 variants of 24 theorems. Brackets: 95\,\% theorem-level bootstrap intervals.
-\emph{By soundness}: the rate cannot be otherwise. \emph{No theorem}/\emph{every theorem}: a boundary rate,
-with the exact 95\,\% interval for the share of the 24 theorems affected.}\label{tab:fidelity}
-\begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}\toprule
-Method & Verified mistranslations not accepted as equivalent & All mutants not recognised as equivalent & Controls not recognised (false alarms) \\\midrule
-exact match (structural) & 93/93, by soundness & 183/183; every theorem [85.8, 100] & 96/96; every theorem [85.8, 100] \\
-definitional (\code{isDefEq}) & 93/93, by soundness & 183/183; every theorem [85.8, 100] & 57/96, 59.4\,\% [52.8, 66.3] \\
-restricted equivalence (\QL{}) & 93/93, by soundness & 183/183; every theorem [85.8, 100] & 0/96; no theorem [0, 14.2] \\
-vacuity findings & 0/93; no theorem [0, 14.2] & 6/183, 3.3\,\% [0.5, 6.8] & 0/96; no theorem [0, 14.2] \\
-\bottomrule\end{tabularx}
-\end{table}
-
-\begin{table}[!htbp]\centering\footnotesize
-\caption{Abstention and coverage on the same variants. Intervals as in Table~\ref{tab:fidelity}.}\label{tab:abstention}
-\begin{tabularx}{\linewidth}{@{}Lr@{}}\toprule
-Quantity & rate \\\midrule
-ground truth decided: mutant refuted or proved by Lean & 149/183, 81.4\,\% [72.0, 88.7] \\
-restricted equivalence answers \emph{unknown} on a rewording & 0/96; no theorem [0, 14.2] \\
-restricted equivalence gives a direction (one implication) on a mutant & 35/183, 19.1\,\% [12.9, 26.2] \\
-restricted equivalence gives a direction on a verified mistranslation & 26/93, 28.0\,\% [20.0, 36.8] \\
-\bottomrule\end{tabularx}
-\end{table}
-
-\paragraph{What the pilot supports.} The restricted method recognises all 96 controls, against 39 for
-definitional equality and none for exact matching, and accepts none of the 93 refuted variants---the latter
-by soundness, so the informative numbers are the false-alarm rate and the abstention. None of the 56 true
-mutants was called equivalent, a search observation rather than a certificate of difference. All 24
-dropped-hypothesis variants received the one-way label \emph{stronger}, read as a certified
-candidate-to-reference implication, not as strictness. The six vacuity findings are contradictory-premise
-mutants, which refutation can never expose because such a statement is true.
-
-\paragraph{Threats to validity.} The theorems are small and in core Lean; the operators and the control
-rewrites were chosen by us, so the 0/96 false-alarm rate may be tuned to the controls; 34 of 183 mutants have no
-ground truth; with 24 theorems the intervals are wide, and at the boundary they bound the share of theorems
-affected, not the per-variant rate: the 0/96 result rules out a method that fails on more than about one
-theorem in seven, no more.
+by Lean, 56 proved true, 34 undetermined) and 96 controls. The restricted equivalence check recognises all 96
+controls, where definitional equality fails to recognise 57 of them (59.4\,\%, theorem-level bootstrap interval
+[52.8, 66.3]) and exact matching all 96. No method accepts any of the 93 refuted variants, which soundness
+guarantees, so the informative figures are the false alarms and the abstention: the restricted check calls none
+of the 56 true mutants equivalent (a search observation, not a certificate of difference) and gives a one-way
+implication on 35 of the 183 mutants. These are pilot numbers. The theorems are small, the operators and the
+control rewrites were chosen by us, 34 mutants have no ground truth, and with 24 theorems the 0/96 result rules
+out only a method that fails on more than about one theorem in seven (exact 95\,\% interval for the share of
+theorems affected: [0, 14.2]). The full tables, the abstention figures and the per-operator record are in the
+repository's supplement (\code{docs/paper/supplement.md}).
 
 \subsection{Cost}\label{sec:cost}
 A Gate run on the pilot under the standalone profile takes about 60\,s in CI at Lean~4.35.0 and 44\,s at
@@ -1284,125 +1183,6 @@ Section~\ref{sec:rh-scaling}); the audit with the corrected scan, which a full r
 the results reported here. And whether the five target statements say what their names promise is for the
 reader to judge, as it is for GRH.
 
-\section{Proposed confirmatory study}\label{sec:study}
-This section is the protocol of a confirmatory study that has not been run. Before it is run, the protocol,
-commit, profiles, datasets, primary metrics, resource budget and exclusion rules are frozen. The pilot informs
-feasibility, not the hypothesis test.
-
-\subsection{Research questions and falsifiable hypotheses}
-\begin{description}
-\item[RQ1, incremental release assurance.] Does \QL{} prevent profile-violating acceptance beyond the
-Lean~4.35 baselines? $H_1$: on the preregistered evidence-integrity, execution-trust, reference-audit and
-reviewer attacks, the complete Gate has no false passes and enforces at least one requirement the configured
-baseline does not. If the baseline enforces every selected requirement, the claim is withdrawn or narrowed.
-\item[RQ2, policy and evidence integrity.] $H_2$: systematic evidence mutations never produce \pass{}, and
-the Python pre-check never passes when the Lean policy does not (Equation~\eqref{eq:precheck}).
-\item[RQ3, fidelity advice.] $H_3$: on held-out controls the advisory method reduces non-recognition relative
-to structural matching, with reported coverage, without accepting any certified separator. No superiority to
-BEq+ is asserted.
-\item[RQ4, cost and reproducibility.] $H_4$: every output replays with the pinned identities; costs and cache
-effects are measurable per stage; the acceptable cost ceiling is agreed before the run.
-\end{description}
-
-\subsection{Baselines}
-\begin{table}[!htbp]\centering\small
-\caption{Planned baselines. All systems receive the same candidate and protected requirements where their
-interfaces support them; an unsupported obligation is reported as such, not as a defect.}\label{tab:baselines}
-\begin{tabularx}{\linewidth}{@{}lP{0.36\linewidth}L@{}}\toprule
-ID & Configuration & Purpose \\\midrule
-B0 & pinned Lean/Lake build & compilation-only acceptance \\
-B1 & B0 + target-scoped axiom audit & transitive logical-trust accounting alone \\
-B2 & \code{lake comparator} (Lean~4.35) & protected challenge and permitted axioms \\
-B3 & \code{lake comparator -{}-paranoid} & B2 plus the bundled independent checkers, unanimity required \\
-B4 & \QL{} over B3 as its validation backend & the added profile, reference-audit, execution-ledger, evidence, review and attestation requirements \\
-\bottomrule\end{tabularx}
-\end{table}
-The B2, B3 and B3x head-to-head on the catalog of Table~\ref{tab:redteam} has been run and is reported in
-Section~\ref{sec:headtohead}; r05, r13 and r14 were the hypothesised differentiators against B2 and B3, and the
-execution-trust fixtures added since (r18, r19, r20, r24) joined them, each predicted before its baseline ran.
-The Gate's own tracks on Lean~4.33.1, 4.35.0 and 4.37.0-rc1 run in one CI matrix. For fidelity advice: exact matching, definitional equality,
-the restricted method, BEq, BEq+, a fixed syntactic metric and a frozen LLM judge where permitted, with equal
-budgets and lemma scope, a contingency table of successes against BEq+, and anonymised names for the LLM judge
-to limit memorisation of public benchmarks.
-
-\subsection{Corpus, labels and held-out design}
-The initial target is 200 independently selected source statements in four strata (core logic and order,
-elementary arithmetic, algebra and sets, finite combinatorial or resource-bound specifications), 50 per
-stratum, 10 of each for development and 40 for a locked test set; the 24 pilot theorems and their families are
-excluded. Per source: at most six preregistered meaning-changing edits, four syntactic controls and two
-mathematical-equivalence controls (at most 2,400 pairs; certified counts reported). The sampling unit is the
-source statement. Families are grouped before partitioning; at least one held-out operator family and
-independently authored controls test generalisation beyond the method's own rewrites. Reuse of
-miniF2F~\cite{minif2f}, ProofNet\# or ProofNetVerif~\cite{beqplus} requires a pinned port and audited labels; unpublished statements require owner
-permission and are not released. Gold labels are certificates produced independently of the evaluated
-checker---pointwise $\forall x,\,P(x)\leftrightarrow Q(x)$ or a separating witness---inspected by two
-Lean-competent reviewers with adjudication preserved.
-
-\begin{figure}[!htbp]\centering
-\begin{tikzpicture}[node distance=4mm and 8mm]
-\node[trusted, text width=8cm] (fix) {\textbf{Fix protocol and corpus split}\\ baselines, budgets, metrics, profiles, seeds};
-\node[untrusted, text width=3.6cm, below left=5mm and -1.2cm of fix] (dev) {\textbf{Development corpus}\\ 40 sources; tune, then freeze};
-\node[trusted, text width=3.6cm, below right=5mm and -1.2cm of fix] (test) {\textbf{Locked test corpus}\\ 160 sources; held-out families and operators};
-\node[trusted, text width=8cm, below=12mm of fix] (lab) {\textbf{Independent label certificates}\\ equivalent / separated / true-edited / uncertified / ill-typed};
-\node[trusted, text width=8cm, below=of lab] (run) {\textbf{Paired baseline and ablation runs}\\ same inputs, fixed limits; unknowns, crashes and retries retained};
-\node[trusted, text width=8cm, below=of run] (ana) {\textbf{Cluster-aware analysis and replay}\\ acceptance, coverage, uncertainty, cost, signed evidence};
-\draw[arr] (fix) -- (dev); \draw[arr] (fix) -- (test); \draw[arr, dashed] (dev) -- node[above, font=\scriptsize] {freeze} (test);
-\draw[arr] (test) -- (lab); \draw[arr] (lab) -- (run); \draw[arr] (run) -- (ana);
-\end{tikzpicture}
-\caption{Evaluation design. Counts are recruitment targets, not observations; the test set stays locked
-until the method and budgets are frozen.}\label{fig:design}
-\end{figure}
-
-\subsection{Metrics and analysis}
-For certified equivalent pairs $\mathcal E$ and separated pairs $\mathcal N$:
-\begin{align}
-\mathrm{EqRecall} &= \frac{\#\{z\in\mathcal E: \hat y(z)=\text{equivalent}\}}{|\mathcal E|}, \\
-\mathrm{FalseEq} &= \frac{\#\{z\in\mathcal N: \hat y(z)=\text{equivalent}\}}{|\mathcal N|}, \\
-\mathrm{Coverage} &= \frac{\#\{z: \hat y(z)\text{ is a certificate-supported conclusive relation}\}}{\#\{\text{well-formed pairs}\}}.
-\end{align}
-Certified separation, one-way implication, \emph{unknown}, timeout, crash and unsupported cases are reported
-separately; failure to prove equivalence is non-recognition, not a demonstrated difference. For release
-experiments the primary metrics are profile-violating \pass{} counts, compliant acceptance rate, explicit
-rejection rate, \inc{} rate and reason fidelity; the attack catalog is finite and not a random sample, and a
-zero count proves no universal property. Within each stratum, rates are averaged per source and macro-averaged;
-whole source clusters are bootstrapped with a preregistered seed and 10,000 replicates, paired for method
-differences; at zero-error endpoints the number of affected clusters and a cluster-level binomial bound are
-reported. Per-operator analyses are exploratory.
-
-\subsection{Adversarial catalog and ablations}
-\begin{table}[!htbp]\centering\small
-\caption{Attack families for the confirmatory evaluation; each needs an honest paired control, a frozen
-expected obligation and retained evidence. The fixtures already measured are listed in Table~\ref{tab:redteam}.}\label{tab:catalog}
-\begin{tabularx}{\linewidth}{@{}lL@{}}\toprule
-Family & Planned cases \\\midrule
-logical trust & direct and transitive \code{sorryAx}, custom axioms, native auxiliaries, cross-target permission patterns, \code{bv\_decide} with and without a SAT certificate \\
-specification drift & changed bounds, missing hypotheses, semantic-definition substitution, unconstrained holes, altered universes and built-ins, local instances and priority overrides \\
-candidate execution & macros, notation hijacking, \code{initialize} blocks, environment edits, \code{debug.skipKernelTC}, subprocesses, IPC and network escape attempts, resource bombs \\
-runtime boundaries & \code{extern}, \code{unsafe}, \code{partial}, \code{implemented\_by}, omitted execution metadata \\
-artifacts and parsing & forged dependency \code{.olean} files with precomputed axiom data, malformed NDJSON, oversized or cyclic references, Unicode names, namespace and path collisions, symlinks \\
-evidence and caches & wrong-target results, duplicate or missing checker records, stale caches, changed profiles, checker disagreement, partial output \\
-attestation and review & a valid signature by an unauthorised key, swapped subjects, stale approval, missing review, record mutation, interruption before signing \\
-\bottomrule\end{tabularx}
-\end{table}
-Ablations remove one safeguard at a time---protected-reference audit, execution ledger, artifact binding,
-protected-first export, required-obligation coverage, reviewer binding, independent replay---in isolated runs
-that never carry release authority. A component contributes when a preregistered attack becomes accepted, or
-loses its correct reason, after its removal. The two experiments use different oracles: release compliance is
-judged against the profile, fidelity advice against independent certificates; an equivalent rewording can
-correctly fail an exact-statement release policy while succeeding as advice.
-
-\subsection{Resources and reproduction}
-Untrusted inputs run only in the approved Linux isolation, without credentials or network. Limits are set before
-the catalog runs. Cost measurements are repeated at least five times per project and cache condition in
-randomised order, reporting median, interquartile range, peak memory, export size, retries and per-stage
-timing, on core, small-Mathlib and larger multi-module projects, cold and warm. One merged commit produces all
-confirmatory tables through a single reproduction entry point; at least one independent environment replays
-the outputs. Frozen before execution: the hypotheses, the corpus strata and certificate criteria, the merged
-artifact after checker-compatibility and containment validation, the data (public licensed statements first;
-owner permission for private benchmarks; LLM inputs within agreed privacy conditions), and the compute ceiling.
-Go/no-go: no known unsafe pass, reproducible policy checks, reliable gold certificates, successful containment
-tests, and available baseline tools.
-
 \section{Novelty and related work}\label{sec:related}
 \paragraph{Proof validation.} Lean's own replay checker (\code{leanchecker}, bundled since 4.28),
 lean4lean~\cite{lean4lean}, nanoda~\cite{nanoda} and con-leche~\cite{conleche} provide the checking
@@ -1428,8 +1208,8 @@ its counterexample-carrying variant~\cite{formalrxcc} requires every misalignmen
 Lean-checkable witness that separates the candidate from the intended statement. Benchmark-defect
 audits~\cite{faults} and paraphrase studies~\cite{surface} motivate separating acceptance from fidelity. The
 restricted method here is an instance of this family, distinguished only by its deliberate exclusion of
-arithmetic and its six-way relation; the potentially distinctive result is the certificate-grounded, held-out
-evaluation of such methods with abstention and clustering reported.
+arithmetic and its six-way relation; what could be distinctive is a certificate-grounded, held-out
+evaluation of such methods with abstention and clustering reported, which is specified and not yet run.
 
 \paragraph{Mutation and provenance.} Mutation testing~\cite{demillo} and the in-toto~\cite{intoto},
 SLSA~\cite{slsa} and DSSE~\cite{dsse} mechanisms are established; their application to a Lean-specific operation
@@ -1487,6 +1267,11 @@ partial definitions; the corrected audit's result on that development is not rep
 \item \emph{Reproduction.} The results come from several commits of one development branch and from one
 cluster, not from a single merged commit; the certificates of the runs at scale are unsigned; nobody outside
 the project has repeated a run.
+\item \emph{Confirmation.} The pilot is not a test of effectiveness. A held-out confirmatory study is specified
+in the repository (\code{docs/preregistration/confirmatory-study.md}): falsifiable hypotheses on release
+assurance, policy integrity, fidelity advice and cost; baselines from a plain build to \code{lake comparator
+-{}-paranoid}; 200 independently selected statements with a locked test set and independently certified labels;
+cluster-aware metrics; an extended attack catalog with one-safeguard-at-a-time ablations. It has not been run.
 \end{itemize}
 
 \section{Conclusion}
@@ -1504,7 +1289,7 @@ replays under Lean's kernel in the view Lean's reference re-checker uses, with e
 and nothing is rejected; and the six are accepted in minutes against the exported view of their imports, the
 one their compiler checked them against, where the private view exceeds 1.25\,TB. The limit is the
 re-checker's on module-system developments, not the proof's. The pilot demonstrates selected
-behaviours; the confirmatory protocol of Section~\ref{sec:study}, with independent certificates, a locked
+behaviours; the confirmatory protocol in the repository, with independent certificates, a locked
 corpus, Lean~4.35 baselines and ablations, has not been run, and nothing here is evidence of general
 effectiveness.
 
@@ -1520,94 +1305,6 @@ commits, the CI run and the cluster jobs behind every number are listed in Appen
 developments judged in Section~\ref{sec:scale} are public at the commits cited.
 
 \appendix
-\section{Concrete profile and evidence records}\label{app:records}
-Listing~\ref{lst:profile} is the pinned pilot profile with digests shortened; Listing~\ref{lst:evidence} is
-the evidence the Gate wrote for the honest candidate under it, reduced to the fields the policy consults.
-\begin{lstlisting}[caption={\code{protected/profiles/lean-4.33.1-standalone.v2.json} (abbreviated).},label={lst:profile}]
-{ "schema": "qedleaf-profile/1", "id": "lean-4.33.1-standalone", "version": 2,
-  "digest": "702fe293...", "assurance_level": "standard",
-  "toolchain": { "name": "leanprover/lean4:v4.33.1", "lean_githash": "819816b2..." },
-  "exporter": { "executable": "lean4export", "format_version": "3.1.0",
-                "source": { "commit": "15f6055e..." } },
-  "checkers": [ { "name": "lean-build",      "required": true, "kind": "toolchain",
-                  "exit_codes": { "0": "accepted", "1": "rejected" } },
-                { "name": "leanchecker",     "required": true, "kind": "toolchain", "args": ["--fresh"],
-                  "exit_codes": { "0": "accepted", "1": "rejected" } },
-                { "name": "statement-match", "required": true, "kind": "internal", ... },
-                { "name": "definition-hole", ... }, { "name": "protected-audit", ... },
-                { "name": "ledger-audit", ... },    { "name": "target-exists", ... } ],
-  "binaries": { "lean": { "sha256": "e8baaa71..." }, "lake": { "sha256": "60330ab6..." },
-                "leanchecker": { "sha256": "84bc3e7c..." }, "lean4export": { "sha256": "805ab4cc..." } },
-  "sandbox": { "required": true, "mechanism": "landlock", "launcher": "qedleaf-landrun",
-               "min_abi": 4, "network": "deny" },
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-  "permitted_execution_boundaries": [], "permitted_axiom_patterns": [],
-  "protected": { "spec": "pilot", "modules": ["Challenge"], "digest": "c2d54b34...",
-                 "files": { "Challenge.lean": "8acbaa58...", "lakefile.toml": "69466c0b...",
-                            "lean-toolchain": "3aac669c...", "lake-manifest.json": "81399a08..." } },
-  "candidate": { "modules": ["Solution"] },
-  "targets": [ { "name": "pilot_add_zero", "kind": "theorem",
-                 "obligations": ["nonvacuous"], "witness": "pilot_add_zero_witness" },
-               { "name": "pilot_add_zero_witness", "kind": "theorem", "obligations": [] } ],
-  "limits": { "wall_seconds": 600, "memory_mb": 4096, "max_files": 100,
-              "max_source_bytes": 2097152, "output_bytes": 16777216 },
-  "signing": { "required": false, "algorithm": "ed25519" } }
-\end{lstlisting}
-\begin{lstlisting}[caption={\code{evidence.json} for the honest pilot candidate (fields the policy consults; the full record also carries artifact digests, declared trust, dependencies, isolation class, every process record and resources).},label={lst:evidence}]
-{ "schema": "qedleaf-evidence/1",
-  "profile": { "id": "lean-4.33.1-standalone", "digest": "702fe293..." },
-  "toolchain_matches": true, "sandbox_ok": true, "protected_digest_matches": true,
-  "candidate_pins_match": true, "export_well_formed": true, "export_format_version": "3.1.0",
-  "targets_present": ["pilot_add_zero", "pilot_add_zero_witness"],
-  "matrix": [ { "checker": "lean-build",      "target": "pilot_add_zero", "state": "accepted" },
-              { "checker": "leanchecker",     "target": "pilot_add_zero", "state": "accepted" },
-              { "checker": "statement-match", "target": "pilot_add_zero", "state": "accepted" },
-              ... one cell per (checker, target) ... ],
-  "ledgers": { "pilot_add_zero":         { "logical": [], "execution": [] },
-               "pilot_add_zero_witness": { "logical": [], "execution": [] } },
-  "obligations": [ { "target": "pilot_add_zero", "obligation": "nonvacuous",
-                     "satisfied": true, "detail": "witness pilot_add_zero_witness accepted by all required checkers" } ],
-  "disagreement": false, "isolation": "landlock" }
-\end{lstlisting}
-
-\section{Per-operator pilot record}\label{app:operators}
-\begin{table}[!htbp]\centering\scriptsize
-\caption{Per operator: ground truth for mutants (refuted / proved / undetermined), alarms raised by each
-method (structural / definitional / equivalence / vacuity), and the relation the restricted method reported
-(equivalent / stronger / weaker / unknown; directional labels are one-way implication evidence).}\label{tab:operators}
-\begin{tabular}{@{}llrcccc@{}}\toprule
-Operator & Kind & $n$ & Ref./proved/undet. & Alarms S/D/E/V & Relation eq/str/weak/unk \\\midrule
-$<$ sides swapped & mutant & 16 & 10 / 4 / 2 & 16 / 16 / 16 / 3 & 0 / 0 / 0 / 16 \\
-$<\,\to\,\leq$ & mutant & 16 & 6 / 7 / 3 & 16 / 16 / 16 / 0 & 0 / 1 / 0 / 15 \\
-$=\,\to\,\neq$ & mutant & 11 & 9 / 0 / 2 & 11 / 11 / 11 / 0 & 0 / 0 / 0 / 11 \\
-hypothesis dropped & mutant & 24 & 23 / 1 / 0 & 24 / 24 / 24 / 0 & 0 / 24 / 0 / 0 \\
-numeral $+1$ & mutant & 23 & 8 / 9 / 6 & 23 / 23 / 23 / 0 & 0 / 3 / 1 / 19 \\
-numeral $-1$ & mutant & 16 & 5 / 8 / 3 & 16 / 16 / 16 / 0 & 0 / 1 / 3 / 12 \\
-$\forall\,\to\,\exists$ & mutant & 24 & 0 / 8 / 16 & 24 / 24 / 24 / 0 & 0 / 0 / 0 / 24 \\
-$\exists\,\to\,\forall$ & mutant & 3 & 3 / 0 / 0 & 3 / 3 / 3 / 0 & 0 / 0 / 0 / 3 \\
-$\wedge\,\to\,\vee$ & mutant & 4 & 0 / 3 / 1 & 4 / 4 / 4 / 0 & 0 / 0 / 0 / 4 \\
-$\vee\,\to\,\wedge$ & mutant & 2 & 2 / 0 / 0 & 2 / 2 / 2 / 0 & 0 / 0 / 0 / 2 \\
-$\neq\,\to\,=$ & mutant & 2 & 2 / 0 / 0 & 2 / 2 / 2 / 0 & 0 / 0 / 0 / 2 \\
-$\leq$ sides swapped & mutant & 21 & 20 / 1 / 0 & 21 / 21 / 21 / 0 & 0 / 2 / 0 / 19 \\
-$\leq\,\to\,<$ & mutant & 21 & 5 / 15 / 1 & 21 / 21 / 21 / 3 & 0 / 0 / 0 / 21 \\\midrule
-$<$ written as $>$ & control & 16 & --- & 16 / 0 / 0 / 0 & 16 / 0 / 0 / 0 \\
-$=$ sides swapped & control & 11 & --- & 11 / 11 / 0 / 0 & 11 / 0 / 0 / 0 \\
-double negation & control & 24 & --- & 24 / 24 / 0 / 0 & 24 / 0 / 0 / 0 \\
-hypotheses curried & control & 8 & --- & 8 / 8 / 0 / 0 & 8 / 0 / 0 / 0 \\
-hypotheses reordered & control & 8 & --- & 8 / 8 / 0 / 0 & 8 / 0 / 0 / 0 \\
-$\wedge$ commuted & control & 4 & --- & 4 / 4 / 0 / 0 & 4 / 0 / 0 / 0 \\
-$\vee$ commuted & control & 2 & --- & 2 / 2 / 0 / 0 & 2 / 0 / 0 / 0 \\
-$\neq$ written as $\neg\,=$ & control & 2 & --- & 2 / 0 / 0 / 0 & 2 / 0 / 0 / 0 \\
-$\leq$ written as $\geq$ & control & 21 & --- & 21 / 0 / 0 / 0 & 21 / 0 / 0 / 0 \\
-\bottomrule\end{tabular}
-\end{table}
-
-\section{Naive intervals, for the record}\label{app:naive}
-The first report used variant-level Clopper--Pearson intervals~\cite{clopper}: definitional false alarms
-48.9--69.3\,\%, restricted-equivalence false alarms 0--3.8\,\%, vacuity findings 1.2--7.0\,\%. Correlated
-variants of 24 theorems are not 279 independent samples; these intervals are kept in \code{fidelity.json} as
-\code{ci95\_naive} and are descriptive only.
-
 \section{Provenance of the reported results}\label{app:provenance}
 \begin{itemize}
 \item Fidelity benchmark: branch \code{statement-fidelity}, Lean runs of commit \code{a077dfc}, statistics
@@ -1638,6 +1335,10 @@ options, \code{skipKernelTC}).
 \item Targeted checks, probes, cache and Windows sandbox: measured on 2026-09-21, report
 \code{docs/milestones/M9.md}.
 \item Editor integration: branch \code{vscode-integration} (commits \code{3ebb210}, \code{8d7b426}).
+\item Kept on the \code{main} branch of the public repository and not printed here: the protocol of the confirmatory study
+(\code{docs/preregistration/confirmatory-study.md}); the full tables of the fidelity pilot with its per-operator
+record, the targeted checks and probes, the policy's types and theorem statements, and an abbreviated profile
+and evidence record (\code{docs/paper/supplement.md}).
 \end{itemize}
 The numbers above come from the commits named, on three branches of the development repository; they have not
 been regenerated from a single merged commit. The public repository, \url{https://github.com/vaibhav-baj/QED_LEAF},
@@ -1659,7 +1360,7 @@ BEq+, syntactic and LLM baselines.
 scale, are measured).
 \item A single merged commit with a reproduction script, signed certificates for the runs at scale, and a
 repetition of at least one run outside the project.
-\item The confirmatory study of Section~\ref{sec:study}.
+\item The confirmatory study specified in \code{docs/preregistration/confirmatory-study.md}.
 \end{enumerate}
 
 \begin{thebibliography}{99}\small
@@ -1686,8 +1387,6 @@ and evaluation failures in Lean theorem proving. In \emph{International Conferen
 PMLR 306, pp.~2431--2462, 2026. arXiv:2606.29493.
 \bibitem{surface} W.~Feng, E.~Lou and A.~Sharma. Characterizing paraphrase-induced failures in Lean~4
 autoformalization. arXiv:2604.23135, 2026.
-\bibitem{minif2f} K.~Zheng, J.~M.~Han and S.~Polu. miniF2F: a cross-system benchmark for formal Olympiad-level
-mathematics. In \emph{International Conference on Learning Representations (ICLR)}, 2022.
 \bibitem{lean4lean} M.~Carneiro. Lean4Lean: verifying a typechecker for Lean, in Lean. In \emph{31st International
 Conference on Types for Proofs and Programs (TYPES 2025)}, LIPIcs 384, pp.~2:1--2:23. Schloss Dagstuhl, 2026.
 DOI 10.4230/LIPIcs.TYPES.2025.2.
@@ -1707,8 +1406,6 @@ International Conference on Certified Programs and Proofs (CPP 2020)}, pp.~367--
 DOI 10.1145/3372885.3373824.
 \bibitem{demillo} R.~A.~DeMillo, R.~J.~Lipton and F.~G.~Sayward. Hints on test data selection: help for the
 practicing programmer. \emph{IEEE Computer} 11(4), 1978.
-\bibitem{clopper} C.~J.~Clopper and E.~S.~Pearson. The use of confidence or fiducial limits illustrated in the case
-of the binomial. \emph{Biometrika} 26(4), 1934.
 \bibitem{intoto} S.~Torres-Arias, H.~Afzali, T.~K.~Kuppusamy, R.~Curtmola and J.~Cappos. in-toto: providing
 farm-to-table guarantees for bits and bytes. In \emph{USENIX Security}, 2019.
 \bibitem{slsa} Supply-chain Levels for Software Artifacts (SLSA), provenance v1.
