@@ -54,6 +54,21 @@ def _is_core(row: dict) -> bool:
 REPLAY_MARKER = "QED_LEAF_REPLAY"
 
 
+def _progress_lines(src: Path, keep: Path | None = None) -> list[str]:
+    """The `QED_LEAF_REPLAY_PROGRESS` lines a replay process appended to ``src`` (qed_leaf/Replay.lean), copied to
+    ``keep`` when given; [] when the file does not exist. The last line names the module a killed process was on."""
+    try:
+        text = src.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    if keep is not None:
+        try:
+            keep.write_text(text, encoding="utf-8")
+        except OSError:
+            pass
+    return [ln for ln in text.splitlines() if ln.startswith("QED_LEAF_REPLAY_PROGRESS ")]
+
+
 def _append_line(path: Path, line: str) -> None:
     try:
         with open(path, "a", encoding="utf-8") as handle:
@@ -67,6 +82,10 @@ def _failed_state(rec: ProcessRecord | None) -> str:
     Never accepted, and never a rejection: no kernel judged anything."""
     if rec is None:
         return "crash"
+    if rec.exit_code == 137:
+        # `lake env lean`: Lake reports a child killed by SIGKILL as 137 (cluster job 16788: three replay shards the
+        # node's OOM killer took, each `exit=137` with empty output). The same event as -9 one process up.
+        return "oom"
     state = outcome.map_exit("leanchecker", rec.exit_code, rec.reason, {"0": "accepted"})
     return state if state in ("oom", "timeout") else "crash"
 
@@ -209,6 +228,14 @@ class GateRun:
         # declarations of the candidate carrying an init attribute (None: the scan did not run, so no driver may
         # import the candidate either)
         self._initializers: list[dict] | None = []
+        # `replay-shards` (cli): after the build, replay these (name, modules) lists one process at a time with
+        # `replay_memory_mb` (else the profile's limit) and stop. A record, not a verdict: the heavy shards of a
+        # development too big for one Gate run (cluster job 16788) get a node to themselves.
+        self.replay_shards: list[tuple[str, list[str]]] | None = None
+        self.replay_memory_mb: int | None = None
+        # the view of each module's imports the kernel replays against (qed_leaf/Replay.lean): "private", every
+        # body visible, as leanchecker; or "exported", what the compiler saw when it checked a `module` file
+        self.replay_level: str = "private"
 
     # ---- helpers -----------------------------------------------------------------
     def _log(self, name: str, rec: ProcessRecord) -> None:
@@ -417,6 +444,9 @@ class GateRun:
         if tampered:
             self._inconclusive(f"protected build outputs modified during the candidate build: {tampered}")
             return self._finish()
+
+        if self.replay_shards is not None:
+            return self._replay_shards_only()
 
         # 6. the candidate export (the protected one was taken before the candidate build), straight to disk
         self._export_module(candidate_modules[0], exporter_name, exporter, names, lean_path)
@@ -634,7 +664,7 @@ class GateRun:
             (self.work / args_file).write_text(json.dumps(args), encoding="utf-8")
             try:
                 rec = run([lake, "env", lean, "-M", str(self.limits.memory_mb), driver.name], self.work, self.limits,
-                          self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file}),
+                          self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file, "QEDLEAF_REPLAY_PROGRESS": f".lake/{step}.progress"}),
                           on_start=lambda proc: governor.register(step, proc.pid))
             finally:
                 governor.unregister(step)
@@ -663,10 +693,78 @@ class GateRun:
         finally:
             governor.stop()
         state, diagnostic, facts = replay_verdict(len(modules), [(r, o) for r, o in results])
-        facts.update({"mode": "per-module", "processes": len(shards), "governor": governor.facts()})
+        # every shard's progress file is kept with the run (per-module peak RSS); for a process that reported nothing
+        # the last line names the module it was on when it died (job 16788: three shards killed, their logs empty)
+        last_progress = {}
+        for i, (r, o) in enumerate(results):
+            lines = _progress_lines(self.work / ".lake" / f"replay-{i:03d}.progress", self.run_dir / f"replay-{i:03d}.progress")
+            if lines and not isinstance(o, dict):
+                last_progress[f"replay-{i:03d}"] = lines[-1]
+        facts.update({"mode": "per-module", "processes": len(shards), "governor": governor.facts(),
+                      "last_progress": last_progress})
         with self._lock:
             self.evidence.invocation["replay"] = facts
         self._all_targets("leanchecker", state, results[-1][0], lean, diagnostic=diagnostic, input_digest=digest, facts=facts)
+
+    def _replay_shards_only(self) -> dict:
+        """`replay-shards`: the per-module kernel replay of the given module lists, one process after another, each
+        with the whole node's memory (`replay_memory_mb`). The workspace is the Gate's own build of the candidate,
+        verified as in a full run; nothing else runs and no verdict is decided. What is recorded per shard: the
+        process record (exit, wall, CPU, peak RSS), the driver's report, the state `replay_verdict` would give the
+        shard on its own, and the last progress line, which names the module a killed shard was on. The import level
+        (`replay_level`) is recorded with the summary and repeated by the driver's report."""
+        lean = str(Path(self.toolchain_bin, "lean"))
+        lake = str(Path(self.toolchain_bin, "lake"))
+        limits = Limits(wall_seconds=self.limits.wall_seconds, memory_mb=self.replay_memory_mb or self.limits.memory_mb,
+                        output_bytes=self.limits.output_bytes)
+        summary: dict = {"status": "replay-shards", "memory_mb": limits.memory_mb, "import_level": self.replay_level,
+                         "shards": [], "run_dir": str(self.run_dir)}
+        if not self._install_adapter("QEDLeafAdapterReplay", PACKAGE_ROOT / "Replay.lean", "replay"):
+            summary["error"] = "the replay driver did not compile"
+            return self._record_only(summary)
+        driver = self.work / "QEDLeafReplay.lean"
+        driver.write_text("import Lean\nimport QEDLeafAdapterReplay\n\nqed_leaf_replay\n", encoding="utf-8")
+        for name, modules in self.replay_shards:
+            args_file = f"qedleaf-replay-{name}.json"
+            (self.work / args_file).write_text(json.dumps({"modules": modules}), encoding="utf-8")
+            rec = run([lake, "env", lean, "-M", str(limits.memory_mb), driver.name], self.work, limits,
+                      self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file, "QEDLEAF_REPLAY_LEVEL": self.replay_level,
+                                      "QEDLEAF_REPLAY_PROGRESS": f".lake/qedleaf-replay-{name}.progress"}))
+            self._log(f"replay-{name}", rec)
+            progress = _progress_lines(self.work / ".lake" / f"qedleaf-replay-{name}.progress",
+                                       self.run_dir / f"replay-{name}.progress")
+            lines = [ln.removeprefix(REPLAY_MARKER + "=") for ln in rec.stdout.splitlines() if ln.startswith(REPLAY_MARKER + "=")]
+            out = None
+            if rec.exit_code == 0 and not rec.reason and len(lines) == 1:
+                try:
+                    parsed = json.loads(lines[0])
+                    out = parsed if isinstance(parsed, dict) else None
+                except json.JSONDecodeError:
+                    out = None
+            state, diagnostic, _facts = replay_verdict(len(modules), [(rec, out)])
+            summary["shards"].append({
+                "shard": name, "modules": len(modules), "state": state, "diagnostic": diagnostic,
+                "exit_code": rec.exit_code, "reason": rec.reason, "seconds": rec.seconds, "cpu_seconds": rec.cpu_seconds,
+                "max_rss_kb": rec.max_rss_kb, "modules_done": sum(1 for ln in progress if ln.startswith("QED_LEAF_REPLAY_PROGRESS done ")),
+                "last_progress": progress[-1] if progress else "", "report": out})
+            (self.run_dir / "replay-shards.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+        return self._record_only(summary)
+
+    def _record_only(self, summary: dict) -> dict:
+        """Write the evidence record (process records included) without a decision or a certificate."""
+        ev = self.evidence
+        finished = datetime.now(timezone.utc)
+        ev.invocation.update({"id": self.invocation, "started_on": self.started.isoformat(), "finished_on": finished.isoformat(),
+                              "gate_version": __version__, "profile_path": str(self.profile_path), "run_dir": str(self.run_dir),
+                              "process_records": self.records, "replay_shards": summary.get("shards", []),
+                              "replay_import_level": summary.get("import_level")})
+        ev.resources = {"wall_seconds": round((finished - self.started).total_seconds(), 3), "steps": len(self.records),
+                        "max_rss_kb": max([r.get("max_rss_kb", 0) for r in self.records] or [0]),
+                        "cpu_seconds": round(sum(r.get("cpu_seconds", 0) for r in self.records), 3), "retried_steps": []}
+        (self.run_dir / "evidence.json").write_text(json.dumps(ev.to_json(), indent=1, sort_keys=True), encoding="utf-8")
+        (self.run_dir / "replay-shards.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+        summary["wall_seconds"] = ev.resources["wall_seconds"]
+        return summary
 
     def _run_con_leche(self, export_file: Path, export_digest: str) -> None:
         prof = self.profile

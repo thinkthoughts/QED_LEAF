@@ -347,6 +347,49 @@ class ReplayDriverLiveTests(unittest.TestCase):
         self.assertEqual(len(lines), 1, out[-2000:])
         return json.loads(lines[0])
 
+    def test_each_module_is_reported_on_stderr_with_the_peak_rss(self):
+        """A shard the node kills leaves no report; its progress file still names the module it was on (job 16788)."""
+        (self.dir / "args.json").write_text(json.dumps({"modules": ["Init.Prelude", "Init.Coe"]}), encoding="utf-8")
+        progress = self.dir / "progress.txt"
+        proc = subprocess.run([self.lean, "Driver.lean"], cwd=self.dir, capture_output=True, text=True, timeout=1200,
+                              env=dict(self.env, QEDLEAF_REPLAY_ARGS="args.json", QEDLEAF_REPLAY_PROGRESS=str(progress)))
+        lines = [ln for ln in progress.read_text(encoding="utf-8").splitlines() if ln.startswith("QED_LEAF_REPLAY_PROGRESS ")]
+        self.assertEqual([ln.split()[1:4] for ln in lines],
+                         [["start", "1/2", "Init.Prelude"], ["done", "1/2", "Init.Prelude"],
+                          ["start", "2/2", "Init.Coe"], ["done", "2/2", "Init.Coe"]], proc.stdout[-2000:] + proc.stderr[-2000:])
+        done = lines[1].split()
+        self.assertTrue(done[4].startswith("constants=") and int(done[4][len("constants="):]) > 0, done)
+        self.assertTrue(done[5].startswith("peak_kb="), done)
+        if os.name != "nt":
+            self.assertGreater(int(done[5][len("peak_kb="):]), 0, "VmHWM is read from /proc on Linux")
+
+    def _drive_at(self, level, args):
+        """The driver with `QEDLEAF_REPLAY_LEVEL` set: the process and its report, or None when it gave none."""
+        (self.dir / "args.json").write_text(json.dumps(args), encoding="utf-8")
+        proc = subprocess.run([self.lean, "Driver.lean"], cwd=self.dir, capture_output=True, text=True, timeout=1200,
+                              env=dict(self.env, QEDLEAF_REPLAY_ARGS="args.json", QEDLEAF_REPLAY_LEVEL=level))
+        lines = [ln.removeprefix("QED_LEAF_REPLAY=") for ln in proc.stdout.splitlines() if ln.startswith("QED_LEAF_REPLAY=")]
+        return proc, (json.loads(lines[0]) if len(lines) == 1 else None)
+
+    def test_a_module_file_replays_against_the_view_its_compiler_had(self):
+        """Lean checks a `module` file against the exported view of its imports (unexposed definitions opaque);
+        leanchecker's private view lets the kernel unfold everything, and six RH modules then exceeded a terabyte
+        (jobs 16788, 17841-17846). The driver replays at either level, says which, and counts the modules outside
+        the module system, which have only the private view."""
+        _, report = self._drive_at("exported", {"modules": ["Init.Coe", "Init.ByCases"]})
+        self.assertEqual((report["checked"], report["rejected"], report["level"], report["not_module_system"]),
+                         (2, [], "exported", 0), report)
+        _, report = self._drive_at("private", {"modules": ["Init.Coe"]})
+        self.assertEqual((report["checked"], report["level"], report["not_module_system"]), (1, "private", 0), report)
+        (self.dir / "QPlain.lean").write_text("theorem QPlain.t : 1 + 1 = 2 := rfl\n", encoding="utf-8")
+        self._compile("QPlain")                                     # no `module` keyword: compiled against everything
+        _, report = self._drive_at("exported", {"modules": ["QPlain"]})
+        self.assertEqual((report["checked"], report["level"], report["not_module_system"]), (1, "exported", 1), report)
+        proc, report = self._drive_at("server", {"modules": ["Init.Coe"]})
+        self.assertIsNone(report, "a level the driver does not offer is refused, not defaulted")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("QEDLEAF_REPLAY_LEVEL", proc.stdout + proc.stderr)
+
     def test_closure_replay_and_a_stale_proof(self):
         closure = self._drive({"closure_of": ["Init.Data.List.Basic"]})["closure"]
         self.assertEqual(closure[0], "Init.Prelude")

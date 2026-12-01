@@ -10,19 +10,20 @@ Hypothesis development. You need:
 
 Lean uses no GPU, so use a CPU partition.
 
-## 0. Get this branch onto the cluster
-
-On the machine that holds the repository:
-
-```bash
-git bundle create qedleaf-lean-4.37.bundle lean-4.37
-scp qedleaf-lean-4.37.bundle <user>@<login-node>:~
-```
+## 0. Get the repository onto the cluster
 
 On the login node:
 
 ```bash
-git clone -b lean-4.37 ~/qedleaf-lean-4.37.bundle ~/QED_LEAF
+git clone https://github.com/vaibhav-baj/QED_LEAF.git ~/QED_LEAF
+```
+
+Without network access from the login node, bundle a clone elsewhere and copy it over:
+
+```bash
+git bundle create qedleaf.bundle main                # on a machine with the repository
+scp qedleaf.bundle <user>@<login-node>:~
+git clone ~/qedleaf.bundle ~/QED_LEAF                # on the login node
 ```
 
 ## 1. Check a compute node (5 minutes)
@@ -135,6 +136,49 @@ Four things keep a development of tens of thousands of modules within one node:
   (commit b68295f, 2026-11-29) hooked only `wait()`; the runner polls, and `poll()` reaped the child first, so jobs
   up to and including 16788 still log the inflated figures (and a cumulative maximum RSS). Logs' `cpu=` of
   concurrent steps before the second fix are inflated; their wall times are right.
+
+## 3b. Replay the heavy shards alone
+
+The full run 16788 could not hold the six heavy replay shards beside each other: three were killed by the node's OOM
+killer at 300-400 GB while the paused ones held a terabyte, and one needed more than 830 GB alone. Pausing does not
+return memory, so the memory governor's policy (pause the small shards, let the big one run) locked the node; the
+operator inverted it by hand during the run (`babysit-16788.sh` in the results: light shards first, then one heavy
+shard at a time, smallest first), which is the policy the governor should have had. Such shards get a node each:
+
+```bash
+# the module lists of the shards that did not finish, saved from the full run's workspace before the job ended
+ls $W/results/16788-shards/            # qedleaf-replay-055.json qedleaf-replay-068.json ...
+QEDLEAF_REPLAY_SHARDS="$W/results/16788-shards/qedleaf-replay-055.json" \
+  sbatch --partition=long scripts/hpc/gate.sbatch $W lean-4.37.0-rc1-rh ~/QED_LEAF
+```
+
+The job stages and builds the candidate as the Gate does (about 35 minutes), then replays each listed shard in its own
+process with `QEDLEAF_REPLAY_MEMORY_MB` (default 1,250,000 MiB) as Lean's `-M`, one after another; the driver appends
+every module it starts and finishes to a progress file (kept as `replay-<shard>.progress` in the results) with the
+process's peak resident set, so a shard that ends badly still names its module. `results/<job>/summary.json` holds one row per shard: the state `replay_verdict` gives it on its
+own (`accepted`, `oom`, `timeout`, `crash`, `rejected`), wall and CPU seconds, peak RSS, modules done and the last
+progress line. Several jobs on several nodes run in parallel; one shard per job is the safest division. The exit
+code is 0 only when every listed shard was replayed and accepted. This is a record to be read beside the full run's,
+not a verdict: the Gate's decision procedure never merges runs.
+
+**Two views of the imports.** The six shards each held one module of a few hundred lines that still needed hundreds
+of gigabytes alone (jobs 17841-17846: 103 passed a terabyte on `SliceTensors.AscSeedOfLocSub`), although the compiler
+had checked the same modules within the 30-minute build. The difference is what the kernel is allowed to unfold.
+Lean compiles a `module` file with its imports at the *exported* level: a definition not marked `@[expose]` is opaque
+outside its module. The replay driver, like `leanchecker`, loads the *private* level, every body visible, and the
+kernel's unfolding then runs away on these proofs (`leanchecker --fresh` did the same at 1.1 TB in job 14608). Both
+views judge the same proof terms; the exported view is the check the module system defines and the compiler
+performed. `QEDLEAF_REPLAY_LEVEL=exported` selects it:
+
+```bash
+QEDLEAF_REPLAY_LEVEL=exported QEDLEAF_REPLAY_SHARDS="$W/results/16788-shards/qedleaf-replay-103.json" \
+  sbatch --partition=long scripts/hpc/gate.sbatch $W lean-4.37.0-rc1-rh ~/QED_LEAF
+```
+
+`summary.json` carries `import_level`, and each shard's report repeats it as `level` together with
+`not_module_system`, the number of modules that have only the private view because they do not use the module
+system (0 on the RH development, whose files all do). State the level when reporting such a run: a private-level
+acceptance is the stronger result, an exported-level one is the compiler's.
 
 ## 4. Run the baseline (optional, for the head-to-head)
 

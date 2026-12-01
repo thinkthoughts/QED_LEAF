@@ -10,6 +10,14 @@
 # Usage: sbatch [--partition=…] [--account=…] scripts/hpc/gate.sbatch <work-dir> <profile-id> <qed_leaf-checkout> [<candidate>]
 #   <candidate> defaults to <work-dir>/gate/candidate; a rehearsal passes another (scripts/hpc/rh_smoke_candidate.sh).
 #
+# With QEDLEAF_REPLAY_SHARDS="<file> ..." (the Gate's qedleaf-replay-NNN.json module lists) the job builds the candidate as
+# the Gate does and then replays those lists one process at a time, each with QEDLEAF_REPLAY_MEMORY_MB (default
+# 1250000 MiB) as Lean's -M, instead of running the Gate: the heavy shards of a development whose full run cannot hold
+# them beside each other (job 16788). QEDLEAF_REPLAY_LEVEL=exported replays each module against the view of its imports
+# the compiler had (definitions not marked @[expose] opaque) instead of the private view (every body visible,
+# leanchecker's), which on six RH modules exceeded a terabyte. Results: replay-shards.json and the step logs under
+# results/<job-id>/.
+#
 # The Gate's workspace (the build of every candidate file) lives in node-local scratch ($QEDLEAF_SCRATCH, else
 # $TMPDIR, else /tmp). Results go to <work-dir>/results/<job-id>/: the summary, the evidence and certificate,
 # the Gate's logs, the node record and /usr/bin/time's totals. The workspace and the exports stay behind unless
@@ -104,6 +112,16 @@ fi
 
 TIME=()
 [ -x /usr/bin/time ] && TIME=(/usr/bin/time -v -o "$OUT/time.txt")
+if [ -n "${QEDLEAF_REPLAY_SHARDS:-}" ]; then
+  # shellcheck disable=SC2086  # the variable is a space-separated list of files
+  "${TIME[@]}" "$PY" -m qed_leaf replay-shards --profile "$ID" --protected "$WORK/gate/protected" --candidate "$CANDIDATE" \
+    --output "$SCRATCH/runs" --memory-mb "${QEDLEAF_REPLAY_MEMORY_MB:-1250000}" \
+    --import-level "${QEDLEAF_REPLAY_LEVEL:-private}" --shards $QEDLEAF_REPLAY_SHARDS \
+    > "$OUT/summary.json" 2> "$OUT/verify.stderr"
+  STATUS=$?
+  echo "replay-shards exit $STATUS (0 every shard accepted, 2 otherwise)" | tee -a "$OUT/node.txt"
+  exit $STATUS
+fi
 "${TIME[@]}" "$PY" -m qed_leaf verify --profile "$ID" --protected "$WORK/gate/protected" --candidate "$CANDIDATE" \
   --output "$SCRATCH/runs" > "$OUT/summary.json" 2> "$OUT/verify.stderr"
 STATUS=$?

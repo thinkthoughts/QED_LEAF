@@ -142,6 +142,51 @@ def verify(args: argparse.Namespace) -> int:
     return {"passed": 0, "failed": 1, "inconclusive": 2}[summary["status"]]
 
 
+def load_shard(path: Path) -> tuple[str, list[str]]:
+    """A shard file: the Gate's own `qedleaf-replay-NNN.json` (`{"modules": [...]}`) or a plain JSON list of module
+    names. The shard's name is the file stem's last `-` part (`qedleaf-replay-055.json` -> `055`)."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    modules = doc.get("modules") if isinstance(doc, dict) else doc
+    if not isinstance(modules, list) or not modules or not all(isinstance(m, str) and m for m in modules):
+        raise ValueError(f"{path}: expected a JSON list of module names, or an object with a non-empty 'modules' list")
+    stem = path.stem
+    return (stem.rsplit("-", 1)[-1] if "-" in stem else stem), modules
+
+
+def replay_shards(args: argparse.Namespace) -> int:
+    """Replay the given module lists one process at a time, each with --memory-mb, on the Gate's own build of the
+    candidate; a record (replay-shards.json, evidence.json, step logs), not a verdict. Exit 0 when every shard was
+    replayed and accepted, else 2."""
+    from .pipeline import GateRun
+    protected = Path(args.protected).resolve()
+    profile_path = Path(args.profile)
+    if not profile_path.exists():
+        index = json.loads((protected / "index.json").read_text(encoding="utf-8"))
+        entry = index.get("profiles", {}).get(args.profile)
+        if not entry:
+            print(json.dumps({"status": "inconclusive", "reason": f"unknown profile {args.profile}"}), file=sys.stderr)
+            return 2
+        profile_path = protected / entry["path"]
+    shards: list[tuple[str, list[str]]] = []
+    for raw in args.shards:
+        try:
+            name, modules = load_shard(Path(raw))
+        except (OSError, ValueError) as error:
+            print(json.dumps({"status": "inconclusive", "reason": str(error)}), file=sys.stderr)
+            return 2
+        if any(n == name for n, _ in shards):
+            name = f"{name}-{len(shards)}"
+        shards.append((name, modules))
+    run = GateRun(profile_path, protected, Path(args.candidate), Path(args.output), _env_with_tools(args))
+    run.replay_shards = shards
+    run.replay_memory_mb = args.memory_mb
+    run.replay_level = args.import_level
+    summary = run.execute()
+    print(json.dumps(summary))
+    done = summary.get("shards", [])
+    return 0 if summary.get("status") == "replay-shards" and done and all(s["state"] == "accepted" for s in done) else 2
+
+
 def cert_keygen(args: argparse.Namespace) -> int:
     import os
     from . import ed25519
@@ -184,6 +229,23 @@ def register(sub: argparse._SubParsersAction) -> None:
     v.add_argument("--toolchain-root")
     v.add_argument("--backend", choices=["auto", "standalone", "lake-paranoid"], default="auto")
     v.set_defaults(func=verify)
+
+    rs = sub.add_parser("replay-shards", help="build the candidate as the Gate does, then replay the given module lists "
+                                             "one process at a time with --memory-mb each; a record, not a verdict")
+    rs.add_argument("--profile", required=True, help="profile id (looked up in <protected>/index.json) or path")
+    rs.add_argument("--protected", required=True)
+    rs.add_argument("--candidate", required=True)
+    rs.add_argument("--output", default=".qed-leaf")
+    rs.add_argument("--tools-dir")
+    rs.add_argument("--toolchain-root")
+    rs.add_argument("--shards", nargs="+", required=True, metavar="FILE",
+                    help="module lists: the Gate's qedleaf-replay-NNN.json files, or JSON lists of module names")
+    rs.add_argument("--memory-mb", type=int, default=None, help="Lean -M for each replay process (default: the profile's limit)")
+    rs.add_argument("--import-level", choices=["private", "exported"], default="private",
+                    help="the view of each module's imports the kernel replays against: private (default; every body "
+                         "visible, as leanchecker) or exported (what the compiler saw for a `module` file: definitions "
+                         "not marked @[expose] are opaque)")
+    rs.set_defaults(func=replay_shards)
 
     p = sub.add_parser("profile", help="assurance profile tools")
     ps = p.add_subparsers(dest="profile_command", required=True)

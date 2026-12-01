@@ -14,6 +14,17 @@ QED_LEAF Verify Gate  → immutable, signed release decision: passed / failed / 
 
 Nothing an editor, an AI suggestion, a tactic completion or a linter produces can make a proof `passed`. Only the Gate can, and only when its own evidence — produced by building the candidate itself, in a sandbox, from a pinned toolchain — satisfies a policy that is written and proved in Lean.
 
+## Paper and results
+
+**[Re-checking the Lean Formalization of the Riemann Hypothesis: QED_LEAF, a Proved Release Gate for Lean 4](Papers/QED_LEAF_RH_final.pdf)** (Bajpai and Rheinbach, December 2026; LaTeX source in [`Papers/`](Papers/)). Every number in it names the commit, CI run or cluster job it comes from.
+
+* **Attack catalog.** Against a pilot specification the Gate passes the honest candidate and two legitimate `bv_decide` proofs and rejects or refuses all twenty attacks in [`tests/redteam/`](tests/redteam/), each pinned to the check that decides it. Six independent checkers run live on the catalog's kernel and axiom fixtures.
+* **Head-to-head with `lake comparator`.** Under Lean 4.35, all 69 cells of a [preregistered comparison](docs/preregistration/comparator-head-to-head.md) came out as predicted. The comparator accepts nine attacks of the execution-trust and workspace-integrity classes that the Gate rejects or refuses: a difference in scope, not in soundness.
+* **Generalized Riemann Hypothesis.** Both editions of [`lsernau/grh-lean`](https://github.com/lsernau/grh-lean) (about 11,800 modules, 850,000 constants replayed) **passed** on one cluster node, in two and four hours.
+* **Riemann Hypothesis.** On [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis) at commit `91b2735` (59,238 files) no run reached `passed`, for reasons in the tools, not the proof. The candidate built in the sandbox in 30 minutes; con-leche, con-ron and nanoda accepted the whole export; Lean's kernel replayed every module of the closure except six, which need more than 1.25 TB each when every imported body is visible, as in Lean's reference re-checker. Replayed against the view their compiler used, those six were accepted in minutes under 6 GiB. Nothing was rejected anywhere. That statement is assembled from several runs; the Gate itself never merges runs.
+
+Material the paper does not print: the [supplement](docs/paper/supplement.md) (fidelity tables, targeted checks, policy listings, a profile and evidence record) and the [protocol of a confirmatory study](docs/preregistration/confirmatory-study.md), which is specified and has not been run.
+
 ## What "compiles" does not mean
 
 A Lean file that builds cleanly can still prove nothing. Four ways, all of which QED_LEAF rejects and names:
@@ -25,7 +36,7 @@ A Lean file that builds cleanly can still prove nothing. Four ways, all of which
 | `native_decide`, or a `bv_decide` that reached the SAT solver | yes | `axiom-policy` — the per-declaration `<name>._native.*` axiom |
 | a weaker statement under the same name | yes | `statement-match` — canonical structural equality against a *protected* specification the candidate cannot edit |
 
-`qed-leaf redteam` derives all four from an honest candidate and runs them; the matrix must discriminate every arm.
+`qed-leaf redteam` derives all four from an honest candidate and runs them; the matrix must discriminate every arm. The Gate's own catalog goes further: a theorem added with the kernel check switched off, kernel-valid proofs routed through `implemented_by`, `extern`, `partial` or an `initialize` block, shipped build artifacts and pins, a specification overwritten from `#eval`, a poisoned dependency, and more ([`tests/redteam/`](tests/redteam/), run by `tests/test_redteam.py`).
 
 ## The Gate
 
@@ -36,15 +47,15 @@ A Lean file that builds cleanly can still prove nothing. Four ways, all of which
 3. snapshot the candidate, refusing build artifacts and treating a candidate `lean-toolchain`/`lake-manifest`/`lakefile` as a **pin mismatch** (pins are Gate inputs, never candidate inputs). The candidate is its modules' trees (`Main.lean`, `Main/…`) plus any `candidate.source_roots` the profile admits: top-level trees without a root file of their own (`Development/…`), for developments laid out that way;
 4. snapshot the protected specification and check its digest against the profile;
 5. build the protected spec, then the candidate, in the sandbox with no network and the profile's CPU/memory/time limits (pinned dependency packages are linked into the workspace, never fetched);
-6. export **both** the protected and the candidate module with the pinned exporter; hash and parse both;
+6. export **both** the protected and the candidate module with the pinned exporter; hash and parse both. Before any of the Gate's Lean drivers imports the candidate, an initializer scan reads its compiled modules as data: importing a module would run its `initialize` blocks, so when the scan finds one nothing imports the candidate and the execution ledger rejects;
 7. compute, from the two exports, `statement-match` (every target restates exactly the protected proposition), `definition-hole` (every local definition a statement depends on is restated identically, or, for a declared hole, with the same kind/type/universes/safety) and `protected-audit` (the protected statements themselves reach no `sorry` or forbidden axiom through their types);
-8. run the remaining checkers: `leanchecker --fresh` replay, con-leche when configured, every external kernel the profile lists (`role: kernel` — nanoda, lean4lean, con-ron, the toolchain's leanchecker-paranoid, and lean-inductive-models for the inductive types), the toolchain's own `lake comparator --paranoid` when the profile lists it as a row (`lake-paranoid`, Lean 4.35), and the vacuity probe when configured;
+8. run the remaining checkers: `leanchecker --fresh` replay (or, with `mode: per-module` and `jobs`, Lean's kernel replaying every module of the import closure against its imports in many processes, for developments too large for one; see [Running at scale](#running-at-scale)), con-leche when configured, every external kernel the profile lists (`role: kernel` — nanoda, lean4lean, con-ron, the toolchain's leanchecker-paranoid, and lean-inductive-models for the inductive types), the toolchain's own `lake comparator --paranoid` when the profile lists it as a row (`lake-paranoid`, Lean 4.35), and the vacuity probe when configured;
 9. audit two separate trust ledgers from the Gate-produced export and a Lean adapter — **logical** (`sorryAx`, custom axioms, `Lean.trustCompiler`, the three standard axioms) and **execution** (`implemented_by`, `extern`, `unsafe`, `partial`) — permitting an axiom either by name or by a *target-scoped pattern*, and recording every pattern-permitted axiom as declared trust;
 10. evaluate the profile's obligations (`nonvacuous`, `complexity`, `refinement`, `runtime`);
 11. decide with the authoritative Lean policy executable (`qedleaf-policy`);
 12. emit a content-addressed, optionally DSSE-signed certificate.
 
-Fail-closed means: a missing binary, wrong hash, wrong dependency digest, malformed export, timeout, OOM, crash, unsupported checker feature, stale artifact, missing sandbox, or checker **disagreement** is `inconclusive`; `failed` is reserved for an explicit rejection by the Lean kernel, an in-house statement check, a required checker, or the trust-ledger audit. An external kernel rejecting something the Lean kernel accepted is a recorded disagreement (inconclusive), never a pass. A timeout is classified `compute-bound` or `starved-or-blocked` from the CPU time the child actually got, and a starved one is retried once, so the recorded reason is honest under load.
+Fail-closed means: a missing binary, wrong hash, wrong dependency digest, malformed export, timeout, OOM, crash, unsupported checker feature, stale artifact, missing sandbox, or checker **disagreement** is `inconclusive`; `failed` is reserved for an explicit rejection by the Lean kernel, an in-house statement check, a required checker, or the trust-ledger audit. An external kernel rejecting something the Lean kernel accepted is a recorded disagreement (inconclusive), never a pass. A kernel that gives up on a resource limit (memory, heartbeats, recursion depth) has not judged: its row is `oom`, `timeout` or `crash`, never `rejected`. A timeout is classified `compute-bound` or `starved-or-blocked` from the CPU time the child actually got, and a starved one is retried once, so the recorded reason is honest under load.
 
 Comparator is no longer a dependency: its statement match, axiom check and kernel replay are the in-house steps 7–9 above, and the one gap its README left to the caller — trusting the challenge's import closure — is closed by `protected-audit`.
 
@@ -119,7 +130,19 @@ these checks cover and what they do not.
 
 ## Profiles
 
-A profile is a versioned, digested, protected document pinning the toolchain, exporter, checker set (with per-checker exit-code contracts and, for external kernels, `role: kernel` and an argument template), binary digests, dependency packages with olean-tree digests, the sandbox mechanism and requirement, both permitted lists, target-scoped axiom patterns with their declared trust, the targets with their obligations and holes, resource limits and signing rules. `protected/` holds the pinned profiles, the protected index and the protected specifications. `profiles/drafts/` holds the drafts the profiles are pinned from, in two toolchain families: `lean-4.33.1-*` (the historical track: lean4export, con-leche, nanoda, lean4lean and con-ron provisioned as standalone binaries) and `lean-4.35.0-*` (the current track: the toolchain itself bundles `leanexport`, `leanchecker-paranoid`, `con-leche`, `con-ron`, `nanoda_bin` and `lean4lean`, declared as `kind: toolchain` checkers and pinned by digest like any other; lean-inductive-models is the one standalone kernel, and `lean-4.35.0-paranoid` adds `lake comparator --paranoid` as a required row). The domain drafts — `runtime-ffi`, `performance`, `security-high` — differ only in obligations and permitted lists, not in gate code.
+A profile is a versioned, digested, protected document pinning the toolchain, exporter, checker set (with per-checker exit-code contracts and, for external kernels, `role: kernel` and an argument template), binary digests, dependency packages with olean-tree digests, the sandbox mechanism and requirement, both permitted lists, target-scoped axiom patterns with their declared trust, the targets with their obligations and holes, resource limits and signing rules. `protected/` holds the pinned profiles, the protected index and the protected specifications. `profiles/drafts/` holds the drafts the profiles are pinned from, in three toolchain families. `lean-4.37.0-rc1-*` follows the 4.35 track for developments that use Lean's module system (the Riemann Hypothesis runs); the other two are `lean-4.33.1-*` (the historical track: lean4export, con-leche, nanoda, lean4lean and con-ron provisioned as standalone binaries) and `lean-4.35.0-*` (the current track: the toolchain itself bundles `leanexport`, `leanchecker-paranoid`, `con-leche`, `con-ron`, `nanoda_bin` and `lean4lean`, declared as `kind: toolchain` checkers and pinned by digest like any other; lean-inductive-models is the one standalone kernel, and `lean-4.35.0-paranoid` adds `lake comparator --paranoid` as a required row). The domain drafts — `runtime-ffi`, `performance`, `security-high` — differ only in obligations and permitted lists, not in gate code.
+
+## Running at scale
+
+The Gate has been run on developments of 11,800 and 59,238 modules, one whole node per run. What that takes:
+
+* **A profile from the project's own `comparator.json`.** `scripts/from_comparator.py` turns the challenge module and the local modules it imports into the protected specification, the rest of the project into the candidate, the comparator's theorems into targets and its permitted axioms into the logical ledger's allowance.
+* **Per-module replay.** `leanchecker --fresh` rebuilds the whole closure in one process and ran out of memory at 1.1 TB on the Riemann Hypothesis development. With `mode: per-module` and `jobs: N` on the `leanchecker` row, Lean's kernel replays each module's own declarations against its imports, in N processes, and the row is accepted only when every module of the closure was replayed. A memory governor pauses processes when the node runs short; its policy is not yet right for very uneven shards (see the paper), so heavy shards are better run on their own.
+* **Phases.** Required rows run first, then the advisory kernels side by side (`QEDLEAF_CHECKER_JOBS`), then any `solo: true` row alone.
+* **Heavy shards alone.** `qed-leaf replay-shards --shards FILE... --memory-mb N` builds the candidate as the Gate does, then replays the given module lists one process at a time, each with the whole node's memory, writing a record with each shard's state, peak memory and the last module it reached. It is a record, not a verdict.
+* **Two views of the imports.** `--import-level private` (the default) replays each module against every body of its imports, as Lean's reference re-checker does. `--import-level exported` uses the view Lean's compiler checked a module-system file against, in which definitions not marked `@[expose]` are opaque. On six modules of the Riemann Hypothesis development the first needs more than 1.25 TB and the second under 6 GiB. Every report says which view it used.
+
+[`scripts/hpc/README.md`](scripts/hpc/README.md) is the Slurm runbook: checking a node, staging the toolchain and Mathlib into node memory, the full run, and replaying heavy shards on nodes of their own.
 
 ## Integrations
 
@@ -162,7 +185,7 @@ QEDLEAF_TOOLS_DIR=~/qedleaf-tools/bin python -m unittest discover -s tests -v   
 QEDLEAF_LIVE=0 python -m unittest discover -s tests            # skip the live-Lean module
 ```
 
-Milestone reports, with the exact exit tests and evidence, are in `docs/milestones/` (M9 covers the Tier 0–4 work: retired Comparator, protected-spec checks, dependencies, cache, batch, red team, semantic mutation, Windows sandbox; M10 the benchmark statistics, the fourteen-fixture red team and the independent checkers con-leche, nanoda and lean4lean running live).
+Milestone reports, with the exact exit tests and evidence, are in `docs/milestones/` (M9 covers the Tier 0–4 work: retired Comparator, protected-spec checks, dependencies, cache, batch, red team, semantic mutation, Windows sandbox; M10 the benchmark statistics, the fourteen-fixture red team and the independent checkers con-leche, nanoda and lean4lean running live; M11 six more attack classes, the preregistered comparator head-to-head and the stage costs; M12 the checkers bundled with Lean 4.35, con-ron, lean-inductive-models and the paranoid row).
 
 ## Repository
 
@@ -176,8 +199,10 @@ protected/         pinned profiles, index, protected specifications
 profiles/drafts/   domain profile drafts
 examples/          pilot, quantum-arithmetic (candidate + protected), rtl-hardware, fidelity-bench (+ results)
 integrations/      Quantum_QED workflow, QEDSoft adapter notes, VS Code tasks
-tests/             unit, Gate, live-Lean and red-team suites
-docs/              ARCHITECTURE.md, milestones/
+scripts/           tool provisioning, from_comparator.py, stage profiling, baselines, hpc/ (Slurm runbook and jobs)
+tests/             unit, Gate, live-Lean and red-team suites (fixtures in tests/redteam/)
+docs/              ARCHITECTURE.md, COVERAGE.md, milestones/, preregistration/, paper/ (the paper's supplement)
+Papers/            the paper: LaTeX source and PDF
 ```
 
 ## License
