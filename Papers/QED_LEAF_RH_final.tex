@@ -120,7 +120,7 @@ bundled checkers lean4lean, nanoda, con-leche, con-ron and a hardened \code{lean
 sandbox~\cite{lean435}. Combining a sandbox, statement comparison and several kernels is therefore the baseline,
 not a contribution.
 
-\QL{} asks the next question: \emph{may this exact development be released under an approved assurance
+\QL{}\footnote{\url{https://github.com/vaibhav-baj/QED_LEAF}} asks the next question: \emph{may this exact development be released under an approved assurance
 profile, with a complete and attributable evidence record?} A profile names the protected targets and
 definitions, the accepted tool versions and digests, the required checkers, the permitted logical and
 execution trust, additional obligations, and reviewer or signing requirements. The Gate refuses to produce
@@ -1514,10 +1514,10 @@ and text under the authors' direction and helped to analyse the records of the r
 here comes from a recorded run named in Appendix~\ref{app:provenance}; no verdict depends on the assistant,
 since verdicts are produced by the pinned tools and the policy executable. The authors are responsible for the
 content.
-\paragraph{Availability.} The implementation is being prepared for public release under the Apache~2.0
-licence. The commits, the CI run and the cluster jobs behind every number are listed in
-Appendix~\ref{app:provenance}; the developments judged in Section~\ref{sec:scale} are public at the commits
-cited.
+\paragraph{Availability.} The implementation, the profiles, the red-team catalog and this paper are public
+under the Apache~2.0 licence at \url{https://github.com/vaibhav-baj/QED_LEAF}, commit \code{814aa3e}. The
+commits, the CI run and the cluster jobs behind every number are listed in Appendix~\ref{app:provenance}; the
+developments judged in Section~\ref{sec:scale} are public at the commits cited.
 
 \appendix
 \section{Concrete profile and evidence records}\label{app:records}
@@ -1639,8 +1639,10 @@ options, \code{skipKernelTC}).
 \code{docs/milestones/M9.md}.
 \item Editor integration: branch \code{vscode-integration} (commits \code{3ebb210}, \code{8d7b426}).
 \end{itemize}
-The numbers above come from the commits named, on three branches of one repository; they have not been
-regenerated from a single merged commit.
+The numbers above come from the commits named, on three branches of the development repository; they have not
+been regenerated from a single merged commit. The public repository, \url{https://github.com/vaibhav-baj/QED_LEAF},
+holds the code of the latest of those commits, \code{914aa91}, as its commit \code{814aa3e}, together with
+this paper.
 
 \section{Planned work}\label{app:planned}
 \begin{enumerate}
