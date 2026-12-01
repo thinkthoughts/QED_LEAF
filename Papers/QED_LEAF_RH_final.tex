@@ -839,14 +839,22 @@ project's own; the compute node builds every candidate file from source inside t
 \subsection{The subjects}\label{sec:scale-subjects}
 \paragraph{Riemann Hypothesis development.} \code{leanprover-community/riemann-hypothesis} at commit
 \code{91b2735}~\cite{rhrepo}: 59,238 Lean files under Lean~4.37.0-rc1 and its module system, five target
-theorems named by its \code{comparator.json}. Lake's build of it reports 59,233 modules; the file count is the
-repository's and the module count Lake's, and the difference of five is not analysed here. Its export
+theorems named by its \code{comparator.json}; the files hold 14.3 million lines of Lean (951\,MB). Lake's build
+of it reports 59,233 modules; the file count is the repository's and the module count Lake's, and the
+difference of five is not analysed here. Its export
 (Section~\ref{sec:hermetic}), the five targets with everything they depend on, is 56.5\,GB and holds 1,379,174
 declarations. At that commit the repository had no licence file, and its README said that the
 submission belongs to its author and was published without one; by 29~November the maintainers had placed the
 repository under Apache~2.0 (with \code{NOTICE} and \code{ATTRIBUTION} files, naming the proof's author, Levent
-Alpöge) and its \code{main} branch had moved to a rewriting of the proof. The Gate holds no copy of the
-development beyond the clone it builds, and this paper reports verdicts and costs, not code. The README asks
+Alpöge) and its \code{main} branch had moved, on 25~November, to a condensed version of about 300,000 lines
+based on the readable GRH edition judged below. Three versions should therefore be kept apart. The Lean FRO and
+the Mathlib Initiative declared the original release of 20~November, about 17 million lines, verified the next
+day: its statement matched by \code{comparator} and \code{con-leche -{}-compare}, its export accepted by Lean's
+kernel, con-leche, con-ron and other checkers~\cite{leanfrorh}. Their statement gives no build or check times,
+memory figures or Lean version. The runs reported here are on the intermediate commit \code{91b2735}; they are
+an independent re-check of a version of the same scale, with its costs measured, and neither rely on that
+statement nor replace it. The Gate holds no copy of the development beyond the clone it builds, and this paper
+reports verdicts and costs, not code. The README asks
 contributors not to file claims about their own builds or comparator runs, which this paper respects: nothing
 is posted to the repository.
 
@@ -890,7 +898,9 @@ the zeros that the Euler factors of an imprimitive character contribute on $\Re 
 variant is a special case of the general one.
 
 \subsection{The two GRH editions}\label{sec:grh}
-Both editions \pass{} (Table~\ref{tab:grh}). Every row of the profile accepted every target: the build, the
+Both editions \pass{} (Table~\ref{tab:grh}); since 25~November the Riemann Hypothesis repository's \code{main}
+branch has been based on a copy of the readable one at this commit~\cite{rhrepo}. Every row of the profile
+accepted every target: the build, the
 per-module replay by Lean's kernel, con-leche, nanoda, lean4lean, con-ron, the solo \code{leanchecker -{}-paranoid -{}-fresh} replay, the statement match, the definition-hole and protected-specification audits, the
 target-existence check and the ledger audit. The logical ledger of every target is \code{propext},
 \code{Quot.sound} and \code{Classical.choice}; the execution ledger of every target is empty. The certificates
@@ -1330,7 +1340,8 @@ pinned profile and protected specification), on branch \code{lean-4.37} at commi
 \code{01c1846}, \code{b68295f} (16788), \code{53f2881} (17841--17846) and \code{914aa91} (17878). The
 \code{rfl} check of the RH statement against Mathlib \code{56a00585}: login node, 29~November~2026. The six
 heavy files were inspected on the local copy of the candidate on 30~November~2026 (line and declaration counts,
-options, \code{skipKernelTC}).
+options, \code{skipKernelTC}), and the whole candidate's lines and bytes were counted on that copy on
+2~December~2026 (14,328,682 lines, 951,469,402 bytes).
 \item Targeted checks, probes, cache and Windows sandbox: measured on 2026-09-21, report
 \code{docs/milestones/M9.md}.
 \item Editor integration: branch \code{vscode-integration} (commits \code{3ebb210}, \code{8d7b426}).
@@ -1413,6 +1424,9 @@ farm-to-table guarantees for bits and bytes. In \emph{USENIX Security}, 2019.
 \bibitem{rhrepo} leanprover-community. riemann-hypothesis: a Lean~4 formalization of the Riemann Hypothesis.
 Software, \url{https://github.com/leanprover-community/riemann-hypothesis}, commit \code{91b27353}, accessed
 25 November 2026.
+\bibitem{leanfrorh} Lean FRO and the Mathlib Initiative. Lean verification of the Riemann Hypothesis. Joint
+statement, 21 November 2026. \url{https://leanprover-community.github.io/blog/posts/riemann-hypothesis/},
+accessed 2 December 2026.
 \bibitem{grhrepo} L.~Sernau. grh-lean: the generalized Riemann Hypothesis for Dirichlet $L$-functions in Lean~4,
 compact and readable editions. Software, Apache~2.0, \url{https://github.com/lsernau/grh-lean}, commit
 \code{72fead10}, accessed 29 November 2026.
