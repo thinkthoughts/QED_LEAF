@@ -224,6 +224,17 @@ class ProfileKeyTests(unittest.TestCase):
         with self.assertRaisesRegex(profile_mod.ProfileError, "solo"):
             self._validate("leanchecker", {"solo": True})
 
+    def test_the_replays_own_memory_limit_and_fallback_view_are_per_module_settings(self):
+        self._validate("leanchecker", {"mode": "per-module", "jobs": 128, "memory_mb": 131072, "fallback_level": "exported"})
+        for patch in ({"memory_mb": 131072}, {"fallback_level": "exported"},                    # not in per-module mode
+                      {"mode": "per-module", "memory_mb": 512}, {"mode": "per-module", "memory_mb": True},
+                      {"mode": "per-module", "memory_mb": "lots"}, {"mode": "per-module", "fallback_level": "private"},
+                      {"mode": "per-module", "fallback_level": "server"}):
+            with self.subTest(patch=patch), self.assertRaisesRegex(profile_mod.ProfileError, "memory_mb|fallback_level"):
+                self._validate("leanchecker", patch)
+        with self.assertRaisesRegex(profile_mod.ProfileError, "fallback_level"):
+            self._validate("lean-build", {"fallback_level": "exported"})
+
 
 class SoloKernelTests(unittest.TestCase):
     def test_a_solo_row_runs_after_every_other_checker_alone(self):

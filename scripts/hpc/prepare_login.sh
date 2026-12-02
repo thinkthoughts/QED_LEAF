@@ -8,7 +8,10 @@
 #   <subdir>: the Lake project is a folder of the repository (lsernau/grh-lean: grh, grh-compact). The repository
 #   is cloned to <work-dir>/repo, and <work-dir>/project links to the folder.
 # Environment: QEDLEAF_MEMORY_MB (per process, default 65536); QEDLEAF_REPLAY_JOBS (Lean's replay module by module in
-#   this many processes instead of `leanchecker --fresh`; scripts/from_comparator.py --replay-jobs)
+#   this many processes instead of `leanchecker --fresh`; scripts/from_comparator.py --replay-jobs);
+#   QEDLEAF_REPLAY_MEMORY_MB (each replay process's own limit, below QEDLEAF_MEMORY_MB, so a runaway module fails fast);
+#   QEDLEAF_REPLAY_FALLBACK=exported (a module the kernel gave up on is replayed against the compiler's view of its
+#   imports; the evidence says which); QEDLEAF_DROP_CHECKERS=lean4lean,leanchecker-paranoid (advisory rows to leave out)
 #
 # Leaves under <work-dir>:
 #   project/     the checkout at <commit>, its dependencies fetched; Mathlib's compiled files only, never the
@@ -88,7 +91,9 @@ echo "== 5. trusted workspace, candidate and profile draft"
 cd "$QEDLEAF"
 [ ! -e "$WORK/gate" ] || { echo "$WORK/gate exists; move it away to regenerate" >&2; exit 1; }
 "$PY" "$QEDLEAF/scripts/from_comparator.py" --project "$WORK/project" --commit "$COMMIT" --out "$WORK/gate" --spec "$SPEC" \
-  --memory-mb "${QEDLEAF_MEMORY_MB:-65536}" --replay-jobs "${QEDLEAF_REPLAY_JOBS:-0}"
+  --memory-mb "${QEDLEAF_MEMORY_MB:-65536}" --replay-jobs "${QEDLEAF_REPLAY_JOBS:-0}" \
+  --replay-memory-mb "${QEDLEAF_REPLAY_MEMORY_MB:-0}" --replay-fallback "${QEDLEAF_REPLAY_FALLBACK:-none}" \
+  --drop "${QEDLEAF_DROP_CHECKERS:-}"
 
 echo "== 5b. warm the pinned dependencies"
 # The Gate links the pinned packages read-only. On first use Lake writes a few bookkeeping files into them (e.g.

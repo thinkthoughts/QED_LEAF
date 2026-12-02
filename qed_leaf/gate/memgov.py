@@ -6,11 +6,15 @@ each, while five of them climbed past 150-300 GB on modules whose kernel check i
 killer took the advisory kernels running beside them (cluster job 16762, 2026-11-29).
 
 The governor watches the node's `MemAvailable`. Below the `low` watermark it stops the running shard with the
-smallest resident set (SIGSTOP to its process group: the least invested one), one per poll, and keeps at least one
-shard running. Above the `high` watermark it resumes the stopped shard with the largest resident set (SIGCONT), one
-per poll. A stopped process keeps its memory and makes no progress, so this trades the shards' concurrency for the
-node's survival and nothing else: no process is killed, no check is skipped, and what the kernel judges does not
-depend on the schedule. The pauses, their durations and every minute spent under pressure go into the evidence.
+largest resident set (SIGSTOP to its process group), one per poll, and keeps at least one shard running. Above the
+`high` watermark it resumes the stopped shard with the smallest resident set (SIGCONT), one per poll, and only while
+no heavy shard (one that was paused before, or holds more than the low watermark) is running: light shards first,
+then the heavy ones one at a time, smallest first. The first policy (pause the smallest, resume the largest) locked
+cluster job 16788: a stopped process keeps its memory, so parking the light shards freed nothing while the heavy
+ones grew until the node ran out; the policy here is the one the operator then applied by hand. A stopped process
+makes no progress, so this trades the shards' concurrency for the node's survival and nothing else: no process is
+killed, no check is skipped, and what the kernel judges does not depend on the schedule. The pauses, their
+durations and every minute spent under pressure go into the evidence.
 
 Linux only (`/proc/meminfo`, `/proc/<pid>/stat`); anywhere else the governor is inert and says so in its facts.
 """
@@ -174,16 +178,22 @@ class MemoryGovernor:
             self.pressure_seconds += self.poll
             self.last_pressure = self._clock()
             if len(running) > 1:
+                # the heaviest running shard is the one whose growth threatens the node; parked, it holds what it
+                # has while the light ones finish and give their memory back
                 rss = self._rss([shards[n]["pgid"] for n in running])
                 sizes = {n: rss.get(shards[n]["pgid"], 0) for n in running}
-                victim = min(running, key=lambda n: (sizes[n], n))
+                victim = max(running, key=lambda n: (sizes[n], n))
                 self._pause(victim, available, sizes[victim])
             elif running:
                 self._note(f"available {available // MIB} MB below {self.low // MIB} MB with one shard running: nothing to pause")
         elif available > self.high and paused:
-            rss = self._rss([shards[n]["pgid"] for n in paused])
-            sizes = {n: rss.get(shards[n]["pgid"], 0) for n in paused}
-            pick = max(paused, key=lambda n: (sizes[n], n))
+            rss = self._rss([shards[n]["pgid"] for n in running + paused])
+            sizes = {n: rss.get(shards[n]["pgid"], 0) for n in running + paused}
+            # one heavy shard at a time: a paused shard is heavy by record, a running one by size
+            heavy_running = [n for n in running if shards[n]["pauses"] or sizes[n] >= self.low]
+            if heavy_running:
+                return
+            pick = min(paused, key=lambda n: (sizes[n], n))
             with self._lock:
                 shard = self._shards.get(pick)
             if shard is not None:

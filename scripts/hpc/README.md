@@ -116,12 +116,16 @@ Four things keep a development of tens of thousands of modules within one node:
 - **A memory governor paces the replay.** The shards' memory is uneven: on the RH development most of 128 finished
   within 90 minutes in a few GB, while five climbed past 150–300 GB each on modules whose kernel check is expensive,
   and the node ran out (job 16762). While `MemAvailable` is below a low watermark the Gate stops the running shard
-  with the smallest resident set (SIGSTOP), one per 5 s poll, keeping at least one running; above a high watermark
-  it resumes the largest stopped one (SIGCONT). Nothing is killed and no judgement depends on it; pauses, their
-  durations and the time under pressure go into the evidence (`invocation.replay.governor`) and
-  `replay-governor.log`. Defaults: a tenth of the node's memory and twice that; `QEDLEAF_MEM_LOW_MB` /
-  `QEDLEAF_MEM_HIGH_MB` override. With the governor in place `QEDLEAF_MEMORY_MB` (the per-process cap, also Lean's
-  `-M`) can be set to most of the node for a development with such modules.
+  with the largest resident set (SIGSTOP), one per 5 s poll, keeping at least one running; above a high watermark,
+  and only while no heavy shard runs (one paused before, or holding more than the low watermark), it resumes the
+  smallest stopped one (SIGCONT): light shards first, then the heavy ones one at a time. The first policy, pause
+  the smallest and resume the largest, locked job 16788: a stopped process keeps its memory, so parking the light
+  shards freed nothing while the heavy ones grew until the node ran out; the operator applied the present policy
+  by hand during that run. Nothing is killed and no judgement depends on it; pauses, their durations and the time
+  under pressure go into the evidence (`invocation.replay.governor`) and `replay-governor.log`. Defaults: a tenth
+  of the node's memory and twice that; `QEDLEAF_MEM_LOW_MB` / `QEDLEAF_MEM_HIGH_MB` override. Give the replay
+  processes their own limit (section 3c) rather than most of the node: a module whose check runs away then fails
+  fast instead of holding a terabyte for hours.
 - **Required rows first, advisory rows after, `solo` rows last.** A kernel row that is not required is the kernel's
   first choice when the node runs out of memory (`oom_score_adj` 1000); beside the replay's peak on job 16762 that
   cost lean4lean, nanoda and con-ron their runs before they judged anything. The standalone backend now runs the
@@ -179,6 +183,45 @@ QEDLEAF_REPLAY_LEVEL=exported QEDLEAF_REPLAY_SHARDS="$W/results/16788-shards/qed
 `not_module_system`, the number of modules that have only the private view because they do not use the module
 system (0 on the RH development, whose files all do). State the level when reporting such a run: a private-level
 acceptance is the stronger result, an exported-level one is the compiler's.
+
+## 3c. One run that decides: the replay's own limit and the fallback view
+
+The six shards of 3b ended the same way alone with 1.25 TB (jobs 17841–17846): one module each at exactly the limit
+after 5–12 hours, the kernel raising "excessive memory consumption detected" on a single declaration. Against the
+*exported* view of their imports, the one Lean's compiler checks a module-system file against (definitions not
+marked `@[expose]` opaque), the same six shards were accepted in about ten minutes each, the process under 6 GiB
+(job 17878, `QEDLEAF_REPLAY_LEVEL=exported`). Until then no single run could decide, because the Gate never merges
+runs. Two settings on the `leanchecker` row make one run do both, and the evidence says which modules were judged
+in which view:
+
+- `memory_mb`: each replay process's own `lean -M`, well below the profile's per-process limit, so a module whose
+  check runs away fails fast (the six reached 128 GiB within an hour or two) instead of holding the node for hours;
+- `fallback_level: exported`: a module the kernel gave up on against the private view is replayed once more
+  against the exported view, in a fresh process with the same limit. A process that reported nothing (the node
+  killed it) is retried once, whole, before that.
+
+Regenerate the profile with both (the project clone, the toolchain and Mathlib's files stay; only `gate/` is
+rewritten), leaving out the two advisory kernels that cannot finish at this size (lean4lean ran 17 h without
+finishing in job 16788; the solo `leanchecker-paranoid --fresh` ran out of memory at 1.12 TB in 14608):
+
+```bash
+cd ~/QED_LEAF
+mv /scratch/$USER/rh/gate /scratch/$USER/rh/gate-before-fallback
+export QEDLEAF_MEMORY_MB=1048576 QEDLEAF_REPLAY_JOBS=128 QEDLEAF_REPLAY_MEMORY_MB=131072 \
+       QEDLEAF_REPLAY_FALLBACK=exported QEDLEAF_DROP_CHECKERS=lean4lean,leanchecker-paranoid
+scripts/hpc/prepare_login.sh /scratch/$USER/rh \
+  https://github.com/leanprover-community/riemann-hypothesis \
+  91b273530883b723ef4422436e0dc3557749325a rh
+sbatch --partition=long scripts/hpc/gate.sbatch /scratch/$USER/rh lean-4.37.0-rc1-rh ~/QED_LEAF
+```
+
+Expect about 12 hours: 35 minutes of staging and build, about two hours of export, index and scans, the replay
+with con-leche beside it (the heavy shards fail at 128 GiB within one to two hours, the fallback takes minutes),
+then con-ron and nanoda (36 minutes and 4.5 hours in job 16788), the ledger audit and the verdict. In the results,
+`evidence.json` has `invocation.replay.views` (modules judged per view), `invocation.replay.fallback.modules`,
+`invocation.replay.retried` and the governor's record; the `leanchecker` cell's diagnostic names the fallback
+modules. A `failed` from the ledger audit would be a finding about the proof, since that audit has not yet run on
+this development with the corrected `partial` scan; an `inconclusive` names the row that did not finish.
 
 ## 4. Run the baseline (optional, for the head-to-head)
 

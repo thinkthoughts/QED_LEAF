@@ -30,6 +30,9 @@ ASSURANCE_LEVELS = ("advisory", "standard", "high")
 CHECKER_KINDS = ("toolchain", "standalone", "lake", "internal")
 CHECKER_ROLES = ("checker", "kernel")
 REPLAY_MODES = ("fresh", "per-module")
+# the view of a module's imports the per-module replay may fall back to (qed_leaf/Replay.lean): `exported` is the one
+# the compiler checked a module-system file against; the primary view, every imported body visible, is `leanchecker`'s
+REPLAY_FALLBACK_LEVELS = ("exported",)
 STATES_IN_TABLE = ("accepted", "rejected", "unsupported", "crash")
 SANDBOX_MECHANISMS = ("landlock", "windows-job")
 # the binaries every profile pins from the toolchain; `kind: toolchain` checkers and exporters add to them
@@ -146,6 +149,14 @@ def validate(doc: dict) -> None:
         _require("jobs" not in chk or (chk["name"] == "leanchecker" and isinstance(chk["jobs"], int)
                                        and not isinstance(chk["jobs"], bool) and 1 <= chk["jobs"] <= 4096),
                  f"checker {chk['name']}: jobs is the leanchecker replay's process count, 1..4096")
+        # the per-module replay's own memory limit (`lean -M`, MiB, per process) and the view of a module's imports it
+        # may fall back to for a module whose check exceeds that limit against the private view (pipeline._run_replay)
+        per_module = chk["name"] == "leanchecker" and chk.get("mode") == "per-module"
+        _require("memory_mb" not in chk or (per_module and isinstance(chk["memory_mb"], int)
+                                            and not isinstance(chk["memory_mb"], bool) and 1024 <= chk["memory_mb"] <= 16777216),
+                 f"checker {chk['name']}: memory_mb is the per-module replay's per-process limit in MiB, 1024..16777216")
+        _require("fallback_level" not in chk or (per_module and chk["fallback_level"] in REPLAY_FALLBACK_LEVELS),
+                 f"checker {chk['name']}: fallback_level is a per-module replay setting, one of {REPLAY_FALLBACK_LEVELS}")
         # `solo`: a kernel row that runs after every other checker, alone (it needs the node to itself)
         _require("solo" not in chk or (isinstance(chk["solo"], bool) and chk.get("role") == "kernel"),
                  f"checker {chk['name']}: solo is a boolean for kernel rows")

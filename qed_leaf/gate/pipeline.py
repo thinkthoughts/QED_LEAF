@@ -108,15 +108,9 @@ def kernel_resource_state(message: str) -> str | None:
     return None
 
 
-def replay_verdict(expected: int, shards: list) -> tuple[str, str, dict]:
-    """The per-module replay's row from its processes' ``(record, report or None)``.
-
-    `rejected` when Lean's kernel refused a declaration of any module, whatever else happened. Otherwise `accepted`
-    only when every process reported and together they replayed all ``expected`` modules of the closure; a process
-    that ran out of time or memory, crashed, or could not load a module leaves the row incomplete. A module whose
-    check the kernel abandoned for want of memory, heartbeats or stack (`KERNEL_RESOURCE_MARKERS`) was not judged:
-    that is `oom`, `timeout` or `crash`, never a rejection. A process killed with SIGKILL is `oom` (outcome.map_exit:
-    on a node that ran short it is the OOM killer's doing)."""
+def _replay_tally(shards: list) -> dict:
+    """What a list of replay processes' ``(record, report or None)`` adds up to: modules checked, constants, and the
+    rejected, resource and error rows of their reports; the processes that reported nothing with their states."""
     checked = declarations = 0
     rejected, errors, resources, failed = [], [], [], []
     for i, (rec, out) in enumerate(shards):
@@ -131,10 +125,68 @@ def replay_verdict(expected: int, shards: list) -> tuple[str, str, dict]:
             (resources if kernel_resource_state(str(row.get("error", ""))) else rejected).append(row)
         resources += [r for r in out.get("resources") or [] if isinstance(r, dict)]
         errors += [r for r in out.get("errors") or [] if isinstance(r, dict)]
+    return {"checked": checked, "declarations": declarations, "rejected": rejected, "resources": resources,
+            "errors": errors, "failed": failed}
+
+
+def _worst_resource_state(rows: list[dict]) -> str:
+    states = {kernel_resource_state(str(r.get("error", ""))) or "crash" for r in rows}
+    return "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
+
+
+def replay_fallback_plan(shards: list) -> list[str]:
+    """The modules a replay against the fallback view must cover: those the kernel gave up on for want of memory,
+    heartbeats or stack in the processes' reports (`resources`), in report order, each once. A process that reported
+    nothing contributes none: it is retried whole first (`_run_replay`), and a module the kernel rejected or could
+    not load is not a candidate (a rejection stands; a load error is not a resource)."""
+    seen: set[str] = set()
+    plan: list[str] = []
+    for row in _replay_tally(shards)["resources"]:
+        module = str(row.get("module", ""))
+        if module and module not in seen:
+            seen.add(module)
+            plan.append(module)
+    return plan
+
+
+def replay_verdict(expected: int, shards: list, fallback: tuple[str, list[str], list] | None = None) -> tuple[str, str, dict]:
+    """The per-module replay's row from its processes' ``(record, report or None)``.
+
+    `rejected` when Lean's kernel refused a declaration of any module, whatever else happened. Otherwise `accepted`
+    only when every process reported and together they replayed all ``expected`` modules of the closure; a process
+    that ran out of time or memory, crashed, or could not load a module leaves the row incomplete. A module whose
+    check the kernel abandoned for want of memory, heartbeats or stack (`KERNEL_RESOURCE_MARKERS`) was not judged:
+    that is `oom`, `timeout` or `crash`, never a rejection. A process killed with SIGKILL is `oom` (outcome.map_exit:
+    on a node that ran short it is the OOM killer's doing).
+
+    With ``fallback`` ``(level, modules, processes)``, the modules the kernel gave up on against the primary view
+    were replayed again against the ``level`` view of their imports (`qed_leaf/Replay.lean`): the row is accepted
+    when the primary processes judged everything else and the fallback processes accepted every module of the plan,
+    and the facts say which modules were judged in which view. A rejection in either view rejects the row."""
+    primary = _replay_tally(shards)
+    checked, declarations = primary["checked"], primary["declarations"]
+    rejected, resources, errors, failed = primary["rejected"], primary["resources"], primary["errors"], primary["failed"]
     facts = {"modules": expected, "checked": checked, "declarations": declarations, "rejected": rejected[:20],
-             "resources": resources[:20], "errors": errors[:20], "failed_processes": [i for i, _ in failed]}
+             "resources": resources[:20], "errors": errors[:20], "failed_processes": [i for i, _ in failed],
+             "views": {"private": checked}}
+    deferred: list[str] = []
+    second = None
+    if fallback is not None:
+        level, plan, processes = fallback
+        second = _replay_tally(processes)
+        deferred = [m for m in plan if m in {str(r.get("module", "")) for r in resources}]
+        resources = [r for r in resources if str(r.get("module", "")) not in set(deferred)]
+        rejected = rejected + second["rejected"]
+        declarations += second["declarations"]
+        facts.update({"declarations": declarations, "resources": resources[:20],
+                      "fallback": {"level": level, "modules": plan, "checked": second["checked"],
+                                   "declarations": second["declarations"], "rejected": second["rejected"][:20],
+                                   "resources": second["resources"][:20], "errors": second["errors"][:20],
+                                   "failed_processes": [i for i, _ in second["failed"]]}})
+        facts["views"][level] = second["checked"]
     if rejected:
         first = rejected[0]
+        facts["rejected"] = rejected[:20]
         return "rejected", (f"Lean's kernel rejected {len(rejected)} module(s); first {first.get('module')}: "
                             f"{str(first.get('error', ''))[:240]}"), facts
     if failed:
@@ -142,14 +194,33 @@ def replay_verdict(expected: int, shards: list) -> tuple[str, str, dict]:
         state = "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
         return state, f"{len(failed)} of {len(shards)} replay processes reported nothing ({state})", facts
     if resources:
-        states = {kernel_resource_state(str(r.get("error", ""))) or "crash" for r in resources}
-        state = "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
         first = resources[0]
-        return state, (f"Lean's kernel gave up on {len(resources)} module(s) without judging them; first "
-                       f"{first.get('module')}: {str(first.get('error', ''))[:200]}"), facts
+        return _worst_resource_state(resources), (f"Lean's kernel gave up on {len(resources)} module(s) without "
+                                                  f"judging them; first {first.get('module')}: "
+                                                  f"{str(first.get('error', ''))[:200]}"), facts
     if errors:
         return "crash", (f"{len(errors)} module(s) could not be loaded; first {errors[0].get('module')}: "
                          f"{str(errors[0].get('error', ''))[:200]}"), facts
+    if second is not None:
+        level, plan, processes = fallback
+        if second["failed"]:
+            states = {s for _, s in second["failed"]}
+            state = "oom" if "oom" in states else ("timeout" if "timeout" in states else "crash")
+            return state, f"{len(second['failed'])} of {len(processes)} fallback replay processes reported nothing ({state})", facts
+        if second["resources"]:
+            first = second["resources"][0]
+            return _worst_resource_state(second["resources"]), (
+                f"Lean's kernel gave up on {len(second['resources'])} module(s) against the {level} view too; first "
+                f"{first.get('module')}: {str(first.get('error', ''))[:200]}"), facts
+        if second["errors"]:
+            return "crash", (f"{len(second['errors'])} fallback module(s) could not be loaded; first "
+                             f"{second['errors'][0].get('module')}: {str(second['errors'][0].get('error', ''))[:200]}"), facts
+        if second["checked"] != len(plan) or checked + second["checked"] != expected:
+            return "crash", (f"the replay covered {checked} of the {expected} modules of the closure against the private "
+                             f"view and {second['checked']} of the {len(plan)} fallback modules against the {level} view"), facts
+        return "accepted", (f"Lean's kernel replayed {declarations} declarations of all {expected} modules: {checked} "
+                            f"modules against the private view of their imports, {second['checked']} against the "
+                            f"{level} view ({', '.join(plan[:6])}{', ...' if len(plan) > 6 else ''})"), facts
     if checked != expected:
         return "crash", f"the replay covered {checked} of the {expected} modules of the closure", facts
     return "accepted", f"Lean's kernel replayed {declarations} declarations of all {expected} modules", facts
@@ -640,9 +711,20 @@ class GateRun:
         closure, each module's own declarations against the environment of its imports (`qed_leaf/Replay.lean`,
         `leanchecker`'s `replayFromImports`). The modules are dealt round-robin to ``jobs`` processes, each replaying
         its share one module at a time. `leanchecker --fresh` rebuilds the whole closure in one process instead: on the
-        Riemann Hypothesis development (1,379,174 declarations) that reached the 1.1 TB address-space cap after 8 h
-        (cluster job 14608). The from-scratch check of the closure is the export-based checkers' (con-leche)."""
+        Riemann Hypothesis development (a closure of some 2.2 million constants) that reached the 1.1 TB address-space
+        cap after 8 h (cluster job 14608). The from-scratch check of the closure is the export-based checkers' (con-leche).
+
+        Each process gets the row's own `memory_mb` as its `lean -M` (else the profile's limit). A process that
+        reported nothing (the node killed it, job 16788) is retried once, whole. With `fallback_level`, the modules
+        the kernel gave up on against the private view of their imports, in which every imported body is visible,
+        are replayed once more against that view (`exported`: the one their compiler checked them against, in which
+        definitions not marked `@[expose]` are opaque; six modules of the RH development needed more than 1.25 TB in
+        the first view and 6 GiB in the second, jobs 17841-17846 and 17878). The facts record which modules were
+        judged in which view; the profile, pinned and digested, is what allowed the fallback."""
         jobs = max(1, int(chk.get("jobs", 1)))
+        fallback_level = chk.get("fallback_level")
+        limits = Limits(wall_seconds=self.limits.wall_seconds, memory_mb=int(chk.get("memory_mb") or self.limits.memory_mb),
+                        output_bytes=self.limits.output_bytes)
         lean = str(Path(self.toolchain_bin, "lean"))
         lake = str(Path(self.toolchain_bin, "lake"))
         digest = self.evidence.olean_digests.get(candidate_modules[0], "")
@@ -652,23 +734,31 @@ class GateRun:
         driver = self.work / "QEDLeafReplay.lean"
         driver.write_text("import Lean\nimport QEDLeafAdapterReplay\n\nqed_leaf_replay\n", encoding="utf-8")
 
-        # The shards' memory is uneven: on the RH development most finished in a few GB while five climbed past
-        # 150-300 GB and the node ran out (job 16762). The governor pauses the lightest shards while MemAvailable is
-        # below its low watermark and resumes them above the high one (memgov.py); the schedule changes, the judgement
-        # does not. QEDLEAF_MEM_LOW_MB / QEDLEAF_MEM_HIGH_MB override the defaults (a tenth of the node, twice that).
+        # The shards' memory is uneven: on the RH development most finished in a few GB while a few climbed past
+        # 150-900 GB (jobs 16762, 16788). The governor pauses the heaviest shard while MemAvailable is below its low
+        # watermark and, above the high one, resumes the lightest paused shard once no heavy one runs (memgov.py);
+        # the schedule changes, the judgement does not. QEDLEAF_MEM_LOW_MB / QEDLEAF_MEM_HIGH_MB override the
+        # defaults (a tenth of the node, twice that).
         low, high = default_watermarks(meminfo().get("MemTotal", 0), self.env)
         governor_log = self.run_dir / "replay-governor.log"
         governor = MemoryGovernor(low, high, log=lambda line: _append_line(governor_log, line))
+        progress: dict[str, list[str]] = {}
 
-        def drive(step: str, args_file: str, args: dict) -> tuple[ProcessRecord, dict | None]:
+        def drive(step: str, args: dict, level: str = "private") -> tuple[ProcessRecord, dict | None]:
+            args_file = f"qedleaf-{step}.json"
             (self.work / args_file).write_text(json.dumps(args), encoding="utf-8")
             try:
-                rec = run([lake, "env", lean, "-M", str(self.limits.memory_mb), driver.name], self.work, self.limits,
-                          self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file, "QEDLEAF_REPLAY_PROGRESS": f".lake/{step}.progress"}),
+                rec = run([lake, "env", lean, "-M", str(limits.memory_mb), driver.name], self.work, limits,
+                          self._spec(env={"QEDLEAF_REPLAY_ARGS": args_file, "QEDLEAF_REPLAY_LEVEL": level,
+                                          "QEDLEAF_REPLAY_PROGRESS": f".lake/{step}.progress"}),
                           on_start=lambda proc: governor.register(step, proc.pid))
             finally:
                 governor.unregister(step)
             self._log(step, rec)
+            # every process's progress file is kept with the run (per-module peak RSS); for a process that reported
+            # nothing its last line names the module it was on when it died (job 16788: three shards killed, their
+            # logs empty)
+            progress[step] = _progress_lines(self.work / ".lake" / f"{step}.progress", self.run_dir / f"{step}.progress")
             lines = [ln.removeprefix(REPLAY_MARKER + "=") for ln in rec.stdout.splitlines() if ln.startswith(REPLAY_MARKER + "=")]
             if rec.exit_code != 0 or rec.reason or len(lines) != 1:
                 return rec, None
@@ -678,30 +768,38 @@ class GateRun:
                 return rec, None
             return rec, out if isinstance(out, dict) else None
 
-        rec, out = drive("replay-closure", "qedleaf-replay-closure.json", {"closure_of": list(candidate_modules)})
+        rec, out = drive("replay-closure", {"closure_of": list(candidate_modules)})
         modules = out.get("closure") if out else None
         if not isinstance(modules, list) or not modules:
             self._all_targets("leanchecker", _failed_state(rec), rec, lean, diagnostic="the import closure could not be listed",
                               input_digest=digest)
             return
         shards = [modules[i::jobs] for i in range(min(jobs, len(modules)))]
+        retried: list[str] = []
+        fallback = None
         governor.start()
         try:
             with ThreadPoolExecutor(max_workers=len(shards)) as pool:
-                results = list(pool.map(lambda i: drive(f"replay-{i:03d}", f"qedleaf-replay-{i:03d}.json", {"modules": shards[i]}),
-                                        range(len(shards))))
+                results = list(pool.map(lambda i: drive(f"replay-{i:03d}", {"modules": shards[i]}), range(len(shards))))
+                # a process that reported nothing was killed, not judged: once more, whole, alone with the node's
+                # memory as far as the governor allows; a second silence is the row's state
+                for i, (r, o) in enumerate(results):
+                    if not isinstance(o, dict):
+                        retried.append(f"replay-{i:03d}")
+                        results[i] = drive(f"replay-{i:03d}-retry", {"modules": shards[i]})
+                plan = replay_fallback_plan(results) if fallback_level else []
+                if plan:
+                    fshards = [plan[i::jobs] for i in range(min(jobs, len(plan)))]
+                    fresults = list(pool.map(lambda i: drive(f"replay-fallback-{i:03d}", {"modules": fshards[i]}, fallback_level),
+                                             range(len(fshards))))
+                    fallback = (fallback_level, plan, fresults)
         finally:
             governor.stop()
-        state, diagnostic, facts = replay_verdict(len(modules), [(r, o) for r, o in results])
-        # every shard's progress file is kept with the run (per-module peak RSS); for a process that reported nothing
-        # the last line names the module it was on when it died (job 16788: three shards killed, their logs empty)
-        last_progress = {}
-        for i, (r, o) in enumerate(results):
-            lines = _progress_lines(self.work / ".lake" / f"replay-{i:03d}.progress", self.run_dir / f"replay-{i:03d}.progress")
-            if lines and not isinstance(o, dict):
-                last_progress[f"replay-{i:03d}"] = lines[-1]
-        facts.update({"mode": "per-module", "processes": len(shards), "governor": governor.facts(),
-                      "last_progress": last_progress})
+        state, diagnostic, facts = replay_verdict(len(modules), results, fallback)
+        last_progress = {step: lines[-1] for step, lines in progress.items()
+                         if lines and step != "replay-closure" and not lines[-1].startswith("QED_LEAF_REPLAY_PROGRESS done ")}
+        facts.update({"mode": "per-module", "processes": len(shards), "memory_mb": limits.memory_mb, "retried": retried,
+                      "fallback_level": fallback_level, "governor": governor.facts(), "last_progress": last_progress})
         with self._lock:
             self.evidence.invocation["replay"] = facts
         self._all_targets("leanchecker", state, results[-1][0], lean, diagnostic=diagnostic, input_digest=digest, facts=facts)

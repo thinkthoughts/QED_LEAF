@@ -1,8 +1,10 @@
 """The memory governor over the per-module replay (qed_leaf/gate/memgov.py), from cluster job 16762 (2026-11-29).
 
 128 replay shards ran side by side on the Riemann Hypothesis development; five of them climbed past 150-300 GB each
-and the node's OOM killer took the advisory kernels beside them. The governor pauses the lightest shards below a low
-watermark of available memory and resumes them above a high one. Nothing is killed and no judgement depends on it.
+and the node's OOM killer took the advisory kernels beside them. The governor pauses the heaviest shard below a low
+watermark of available memory and, above a high one, resumes the lightest paused shard once no heavy one is running:
+light shards first, heavy ones one at a time, smallest first (the policy that pausing the lightest instead locked job
+16788, and that the operator then applied by hand). Nothing is killed and no judgement depends on it.
 """
 from __future__ import annotations
 
@@ -42,10 +44,10 @@ class PauseResumeTests(unittest.TestCase):
         self.assertEqual(self.node.signals, [])
         self.assertEqual(self.gov.pauses, 0)
 
-    def test_below_the_low_watermark_the_lightest_running_shard_is_paused_one_per_tick(self):
+    def test_below_the_low_watermark_the_heaviest_running_shard_is_paused_one_per_tick(self):
         self.node.available = 50 * GIB
         self.gov.tick()
-        self.assertEqual(self.node.signals, [(1002, SIGSTOP)])        # the 20 GB one, not the 300 GB one
+        self.assertEqual(self.node.signals, [(1000, SIGSTOP)])        # the 300 GB one, not the 20 GB one
         self.gov.tick()
         self.assertEqual(self.node.signals[-1], (1001, SIGSTOP))      # then the 150 GB one
         self.assertEqual(self.gov.pauses, 2)
@@ -57,39 +59,53 @@ class PauseResumeTests(unittest.TestCase):
             self.gov.tick()
         stops = [s for s in self.node.signals if s[1] == SIGSTOP]
         self.assertEqual(len(stops), 2)
-        self.assertNotIn((1000, SIGSTOP), stops)                       # the heaviest keeps going
+        self.assertNotIn((1002, SIGSTOP), stops)                       # the lightest keeps going, and finishes
 
-    def test_above_the_high_watermark_the_heaviest_paused_shard_resumes(self):
+    def test_above_the_high_watermark_the_lightest_paused_shard_resumes_once_no_heavy_one_runs(self):
         self.node.available = 50 * GIB
-        self.gov.tick(); self.gov.tick()                                      # 1002 and 1001 paused
+        self.gov.tick(); self.gov.tick()                                      # 1000 and 1001 paused; 1002 (20 GB) runs on
         self.node.available = 150 * GIB                                       # between the watermarks: hold
         self.gov.tick()
         self.assertEqual(len(self.node.signals), 2)
         self.node.now += 60
         self.node.available = 400 * GIB
         self.gov.tick()
-        self.assertEqual(self.node.signals[-1], (1001, SIGCONT))      # the 150 GB one first
+        self.assertEqual(self.node.signals[-1], (1001, SIGCONT))      # the lighter of the two paused, 150 GB, first
         self.gov.tick()
-        self.assertEqual(self.node.signals[-1], (1002, SIGCONT))
-        self.assertAlmostEqual(self.gov.paused_seconds, 120, delta=1)        # 60 s each
+        self.assertEqual(len(self.node.signals), 3, "one heavy shard at a time: 1000 waits while 1001 runs")
+        self.node.now += 60
+        self.gov.unregister("replay-001")                                     # 1001 finished
+        self.gov.tick()
+        self.assertEqual(self.node.signals[-1], (1000, SIGCONT))
+        self.assertAlmostEqual(self.gov.paused_seconds, 180, delta=1)        # 60 s for 1001, 120 s for 1000
         facts = self.gov.facts()
         self.assertEqual(facts["per_shard"]["replay-001"]["pauses"], 1)
         self.assertEqual(facts["pauses"], 2)
+
+    def test_a_running_shard_above_the_low_watermark_counts_as_heavy(self):
+        self.node.available = 50 * GIB
+        self.gov.tick()                                                       # 1000 paused; 1001 (150 GB) and 1002 run
+        self.node.available = 400 * GIB
+        self.gov.tick()
+        self.assertEqual(len(self.node.signals), 1, "1001 holds 150 GB, above the 100 GB mark: nothing resumes beside it")
+        self.node.rss[1001] = 30 * GIB
+        self.gov.tick()
+        self.assertEqual(self.node.signals[-1], (1000, SIGCONT))
 
     def test_stop_resumes_everything_still_paused(self):
         self.node.available = 50 * GIB
         self.gov.tick(); self.gov.tick()
         self.gov.stop()
         conts = {s[0] for s in self.node.signals if s[1] == SIGCONT}
-        self.assertEqual(conts, {1001, 1002})
+        self.assertEqual(conts, {1000, 1001})
 
     def test_unregistering_a_paused_shard_resumes_it_and_keeps_its_history(self):
         self.node.available = 50 * GIB
-        self.gov.tick()                                                       # 1002 paused
+        self.gov.tick()                                                       # 1000 paused
         self.node.now += 30
-        self.gov.unregister("replay-002")
-        self.assertEqual(self.node.signals[-1], (1002, SIGCONT))
-        self.assertEqual(self.gov.facts()["per_shard"]["replay-002"], {"pauses": 1, "paused_seconds": 30.0})
+        self.gov.unregister("replay-000")
+        self.assertEqual(self.node.signals[-1], (1000, SIGCONT))
+        self.assertEqual(self.gov.facts()["per_shard"]["replay-000"], {"pauses": 1, "paused_seconds": 30.0})
 
     def test_a_vanished_process_group_is_no_error(self):
         def refuse(pgid, sig):

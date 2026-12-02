@@ -119,6 +119,38 @@ class LayoutTests(unittest.TestCase):
         self.assertNotIn("args", checkers["leanchecker"])
         self.assertTrue(checkers["leanchecker-paranoid"]["solo"])  # a `--fresh` replay: last, alone
         self.assertFalse(checkers["nanoda"].get("solo", False))
+        self.assertNotIn("memory_mb", checkers["leanchecker"])
+        self.assertNotIn("fallback_level", checkers["leanchecker"])
+
+    def test_the_replays_memory_limit_fallback_view_and_dropped_rows(self):
+        """One run that decides at the RH development's size: each replay process capped below the profile's limit,
+        a module the kernel gives up on replayed against the compiler's view, and the two advisory kernels that
+        cannot finish at that size (lean4lean, the solo paranoid replay) left out of the profile."""
+        root, commit = self._project({
+            "lakefile.toml": GRH_LAKEFILE,
+            "Challenge.lean": "import Statements\n\ntheorem riemannHypothesis : RiemannHypothesis := by\n  sorry\n",
+            "src/Statements.lean": "import Mathlib\n\ndef RiemannZetaZerosOnLine : Prop := True\n",
+            "src/Main.lean": "import Statements\n\ntheorem riemannHypothesis : RiemannHypothesis := sorry\n"})
+        out = self._convert(root, commit, "--replay-jobs", "128", "--replay-memory-mb", "131072", "--replay-fallback",
+                            "exported", "--drop", "lean4lean,leanchecker-paranoid")
+        draft = self._draft(out)
+        checkers = {c["name"]: c for c in draft["checkers"]}
+        self.assertEqual({k: checkers["leanchecker"][k] for k in ("mode", "jobs", "memory_mb", "fallback_level")},
+                         {"mode": "per-module", "jobs": 128, "memory_mb": 131072, "fallback_level": "exported"})
+        self.assertNotIn("lean4lean", checkers)
+        self.assertNotIn("leanchecker-paranoid", checkers)
+        self.assertIn("nanoda", checkers)
+        for name in ("lean4lean", "leanchecker-paranoid"):
+            self.assertNotIn(name, draft["binaries"], "a binary no row describes cannot be pinned")
+        self.assertIn("nanoda", draft["binaries"])
+        shutil.rmtree(out)
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self._convert(root, commit, "--drop", "con-leche")                 # a required row stays
+        self.assertIn("required row", caught.exception.stderr)
+        shutil.rmtree(out, ignore_errors=True)                                 # the refusal came after the copy
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self._convert(root, commit, "--replay-fallback", "exported")       # needs the per-module replay
+        self.assertIn("--replay-jobs", caught.exception.stderr)
 
     def test_a_self_contained_challenge_in_src_keeps_the_statements_in_the_candidate(self):
         # the leanprover-community development: `Challenge` imports only Mathlib, `Main` imports `Statements`

@@ -235,6 +235,15 @@ def main() -> int:
                          "of `leanchecker --fresh` in one, and run the whole-closure kernel rows (`--fresh`) last, alone. "
                          "For developments whose closure does not fit one process (the Riemann Hypothesis one did not "
                          "fit 1.1 TB). 0 keeps the draft's replay")
+    ap.add_argument("--replay-memory-mb", type=int, default=0,
+                    help="with --replay-jobs: the memory limit (lean -M, MiB) of each replay process, below the profile's "
+                         "per-process limit so that a module whose check runs away fails fast (0: the profile's limit)")
+    ap.add_argument("--replay-fallback", choices=("none", "exported"), default="none",
+                    help="with --replay-jobs: replay a module the kernel gave up on against the private view of its "
+                         "imports once more against the exported view, the one its compiler checked it against; the "
+                         "evidence records which modules were judged in which view")
+    ap.add_argument("--drop", default="", help="comma-separated checker rows to leave out of the profile (e.g. lean4lean,"
+                                               "leanchecker-paranoid: advisory kernels that cannot finish at some sizes)")
     args = ap.parse_args()
 
     project = Path(args.project).resolve()
@@ -333,13 +342,29 @@ def main() -> int:
         "limits": {"wall_seconds": args.wall_seconds, "memory_mb": args.memory_mb, "output_bytes": args.output_gib << 30,
                    "max_files": math.ceil(count * 1.1) + 10, "max_source_bytes": math.ceil(size * 1.25) + (1 << 20)},
     })
+    dropped = [name.strip() for name in args.drop.split(",") if name.strip()]
+    for name in dropped:
+        if not any(c["name"] == name for c in doc["checkers"]):
+            raise SystemExit(f"--drop {name}: no such checker row in {base.name}")
+        if any(c["name"] == name and c.get("required") for c in doc["checkers"]):
+            raise SystemExit(f"--drop {name}: a required row cannot be dropped")
+    doc["checkers"] = [c for c in doc["checkers"] if c["name"] not in dropped]
+    for name in dropped:
+        # a binary no row describes cannot be resolved at pin time (`cannot resolve leanchecker-paranoid`)
+        doc["binaries"].pop(name, None)
     if args.replay_jobs:
         for chk in doc["checkers"]:
             if chk["name"] == "leanchecker":
                 chk.pop("args", None)
                 chk.update({"mode": "per-module", "jobs": args.replay_jobs})
+                if args.replay_memory_mb:
+                    chk["memory_mb"] = args.replay_memory_mb
+                if args.replay_fallback != "none":
+                    chk["fallback_level"] = args.replay_fallback
             elif chk.get("role") == "kernel" and "--fresh" in chk.get("args", []):
                 chk["solo"] = True
+    elif args.replay_memory_mb or args.replay_fallback != "none":
+        raise SystemExit("--replay-memory-mb and --replay-fallback need --replay-jobs")
     profile_mod.validate(doc)
     draft = out / "protected" / f"{pid}.draft.json"
     draft.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
