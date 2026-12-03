@@ -1,6 +1,8 @@
 \pdfoutput=1
 % Re-checking the Lean Formalization of the Riemann Hypothesis: QED_LEAF, a Proved Release Gate for Lean 4.
-% Version for arXiv, 1 December 2026. Self-contained: pdflatex QED_LEAF_RH_final.tex (twice); no external files.
+% Version of 3 December 2026. Self-contained: pdflatex QED_LEAF_RH_final.tex (twice); no external files.
+% Lines marked "% UPDATED 2026-12-03" carry the result of cluster job 18554 (the RH run that passed): facts
+% added in a hurry, to be checked and rewritten in the authors' own words.
 % Every number is measured; Appendix D names the commit, CI run or cluster job it comes from.
 %
 % Abstract for the arXiv metadata field (limit 1,920 characters; this one has 1589):
@@ -14,12 +16,11 @@
 % comparator accepting nine attack fixtures of the execution-trust and workspace-integrity classes that the
 % Gate rejects or refuses. At scale, two editions of a Lean development of the generalized Riemann
 % Hypothesis for Dirichlet L-functions (about 11,800 modules) pass on one node. On the 59,238-module Lean
-% formalization of the Riemann Hypothesis no run reaches passed, for reasons in the tools, not the proof:
-% three independent kernels accept the whole export, every module but six replays under Lean's kernel, and
-% nothing is rejected. The six exceed 1.25 TB each when the kernel may unfold every imported body, as Lean's
-% reference re-checker allows; replayed against the exported view their compiler had checked them against,
-% they are accepted in minutes within 6 GiB. A confirmatory, held-out evaluation is specified but not run;
-% the pilot counts are descriptive.
+% formalization of the Riemann Hypothesis one run passes in under nine hours: three independent kernels
+% accept the whole export, and Lean's kernel replays all 70,418 modules of the closure, seven of them against
+% the exported view of their imports, the one their compiler used. Against the private view, which Lean's
+% reference re-checker uses, six of these need more than 1.25 TB each; against the exported view, under
+% 6 GiB. A confirmatory, held-out evaluation is specified but not run; the pilot counts are descriptive.
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=2.3cm]{geometry}
 \usepackage[T1]{fontenc}
@@ -51,7 +52,8 @@
         frame=single, framerule=0.3pt, xleftmargin=4pt, aboveskip=4pt, belowskip=4pt, showstringspaces=false}
 
 \tikzset{
-  box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, font=\small, minimum height=1.6em},
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, font=\small, minimum height=1.6em,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
   trusted/.style={box, fill=teal!8, draw=teal!60!black},
   untrusted/.style={box, fill=gray!10, draw=gray!60},
   advisory/.style={box, fill=orange!10, draw=orange!70!black, dashed},
@@ -61,7 +63,7 @@
 
 \title{Re-checking the Lean Formalization of the Riemann Hypothesis:\\ \QL, a Proved Release Gate for Lean~4}
 \author{Vaibhav Bajpai \and Oliver Rheinbach}
-\date{1 December 2026}
+\date{3 December 2026}
 
 \begin{document}
 \maketitle
@@ -87,14 +89,15 @@ their verdicts are recorded per fixture. A preregistered head-to-head with Lean~
 its three modes matched all 69 predicted cells: the comparator accepts nine attack fixtures of the
 execution-trust and workspace-integrity classes that the Gate rejects or refuses, a difference in scope, not in
 soundness. At scale, the Gate judged two editions of a Lean development of the generalized Riemann Hypothesis for
-Dirichlet $L$-functions (about 11,800 modules; 850,000 declarations replayed through Lean's kernel in 128
+Dirichlet $L$-functions (about 11,800 modules; 850,000 constants replayed through Lean's kernel in 128
 processes) \pass{} in two and four hours on one node. On the 59,238-module Riemann Hypothesis development
-(1,379,174 declarations in the export of its five targets) no run of the Gate reaches \pass{}, for reasons that
-lie in the tools and not in the proof: three independent kernels accept the whole export; Lean's kernel,
-replaying each module against its imports with every imported body visible, as \code{leanchecker} does,
-accepts every module of the import closure but six and needs more than 1.25\,TB for each of those; replayed
-against the view their compiler had checked them against, where unexposed definitions are opaque, the same six
-modules are accepted in minutes with the process below 6\,GiB; and nothing is rejected anywhere. A
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+(1,379,174 declarations in the export of its five targets) one run of the Gate reaches \pass{} in under nine
+hours: three independent kernels accept the whole export, and Lean's kernel replays all 70,418 modules of the
+import closure, 70,411 against the private view of their imports, with every imported body visible, as
+\code{leanchecker} does, and seven against the exported view their compiler had checked them against, where
+unexposed definitions are opaque. Six of the seven need more than 1.25\,TB each in the private view and under
+6\,GiB in the exported one; nothing is rejected anywhere. A
 small advisory pilot on statement comparison is reported briefly: on 279 variants of 24 core-Lean theorems a
 logic-only equivalence check recognises all 96 rewordings and accepts none of the 93 refuted variants. The
 protocol of a held-out confirmatory evaluation is in the repository and has not been run; the pilot counts are
@@ -140,12 +143,12 @@ head-to-head with \code{lake comparator} (Section~\ref{sec:pilot}).
 \item \textbf{A certificate-grounded way to measure statement-comparison advice.} Lean-refuted mutants and
 by-construction controls, theorem-level uncertainty and explicit abstention, on a small pilot; the held-out
 confirmatory design is specified in the repository (Sections~\ref{sec:fidelity} and~\ref{sec:eval-fidelity}).
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
 \item \textbf{Results at scale, and an observation about re-checking.} The Gate on two editions of a GRH
-development, which pass, and on the 59,238-module Riemann Hypothesis development, where three independent
-kernels accept the whole export and every module replays under Lean's kernel, all but six against the view
-Lean's reference re-checker uses and those six only against the view their compiler used; the measurements
-isolate that difference of views as the reason the reference re-checker cannot finish
-(Section~\ref{sec:scale}).
+development and on the 59,238-module Riemann Hypothesis development, all three \pass{}; in the last, seven
+modules are judged against the view of their imports their compiler used, because against the view Lean's
+reference re-checker uses six of them need more than 1.25\,TB each. The measurements isolate that difference
+of views as the reason the reference re-checker cannot finish (Section~\ref{sec:scale}).
 \end{enumerate}
 The editor integration (Section~\ref{sec:editor}) is an artifact feature, not a contribution.
 
@@ -209,16 +212,16 @@ covers only the protected statement and the recorded assumptions.
 
 \begin{figure}[!htbp]\centering
 \begin{tikzpicture}[node distance=6mm and 9mm]
-\node[untrusted, text width=3.3cm] (cand) {\textbf{Candidate input}\\ source, metaprograms,\\ notation, macros};
-\node[untrusted, text width=3.3cm, below=of cand] (sand) {\textbf{Sandboxed production}\\ build, export,\\ bounded extraction};
-\node[trusted, text width=3.3cm, right=12mm of cand] (prot) {\textbf{Protected inputs}\\ specification, profile,\\ toolchain, dependencies};
-\node[trusted, text width=3.3cm, below=of prot] (gate) {\textbf{Gate validation}\\ comparison and replay,\\ both trust ledgers};
-\node[trusted, text width=3.9cm, below=9mm of gate, xshift=-16mm] (pol) {\textbf{Lean policy and attestation}\\ obligations, reviewer state};
+\node[untrusted, text width=4.2cm] (cand) {\textbf{Candidate input}\\ source, metaprograms,\\ notation, macros};
+\node[untrusted, text width=4.2cm, below=of cand] (sand) {\textbf{Sandboxed production}\\ build, export,\\ bounded extraction};
+\node[trusted, text width=4.2cm, right=18mm of cand] (prot) {\textbf{Protected inputs}\\ specification, profile,\\ toolchain, dependencies};
+\node[trusted, text width=4.2cm, below=of prot] (gate) {\textbf{Gate validation}\\ comparison and replay,\\ both trust ledgers};
+\node[trusted, text width=5.2cm, below=9mm of gate, xshift=-22mm] (pol) {\textbf{Lean policy and attestation}\\ obligations, reviewer state};
 \node[advisory, text width=2.3cm, right=6mm of pol] (adv) {\textbf{Advisor}\\ warnings,\\ suggestions};
 \node[draw, dashed, gray!70, rounded corners=3pt, fit=(cand)(sand), inner sep=4pt, label={[gray!90!black,font=\scriptsize]above:untrusted execution}] {};
 \draw[arr] (cand) -- (sand);
 \draw[arr] (prot) -- (gate);
-\draw[arr] (sand) -- node[above, font=\scriptsize, blue!50!black] {bound artifacts} (gate);
+\draw[arr] (sand) -- node[above, font=\scriptsize, blue!50!black, align=center] {bound\\artifacts} (gate);
 \draw[arr] (gate) -- (pol);
 \draw[arr, dashed, orange!70!black] (gate.south east) -- (adv.north);
 \node[below=3mm of pol, font=\small\itshape, text=blue!50!black, text width=10cm, align=center]
@@ -342,13 +345,13 @@ an out-of-memory kill or a crash can never map to \code{accepted}. On a Lean~4.3
 Lake/Comparator path is one more required checker, not a replacement for the steps above.
 
 \begin{figure}[!htbp]\centering
-\begin{tikzpicture}[node distance=4mm and 7mm]
-\node[trusted, text width=2.9cm] (in) {\textbf{Approved inputs}\\ source + specification,\\ profile + dependencies};
-\node[trusted, text width=2.9cm, right=of in] (man) {\textbf{Build manifest}\\ tool digests + flags,\\ sandbox + limits};
-\node[trusted, text width=2.9cm, right=of man] (prod) {\textbf{Build products}\\ \code{.olean} closure,\\ export NDJSON};
-\node[trusted, text width=2.9cm, below=of prod] (val) {\textbf{Validation evidence}\\ kernel + external checks,\\ reference + trust audits};
-\node[trusted, text width=2.9cm, left=of val] (pol) {\textbf{Policy evidence}\\ required obligations,\\ reviewer + verdict};
-\node[trusted, text width=2.9cm, left=of pol] (att) {\textbf{Attested release}\\ evidence content hash,\\ signature + identity};
+\begin{tikzpicture}[node distance=7mm and 6mm]
+\node[trusted, text width=4.2cm] (in) {\textbf{Approved inputs}\\ source + specification,\\ profile + dependencies};
+\node[trusted, text width=4.2cm, right=of in] (man) {\textbf{Build manifest}\\ tool digests + flags,\\ sandbox + limits};
+\node[trusted, text width=4.2cm, right=of man] (prod) {\textbf{Build products}\\ \code{.olean} closure,\\ export NDJSON};
+\node[trusted, text width=4.2cm, below=of prod] (val) {\textbf{Validation evidence}\\ kernel + external checks,\\ reference + trust audits};
+\node[trusted, text width=4.2cm, left=of val] (pol) {\textbf{Policy evidence}\\ required obligations,\\ reviewer + verdict};
+\node[trusted, text width=4.2cm, left=of pol] (att) {\textbf{Attested release}\\ evidence content hash,\\ signature + identity};
 \draw[arr] (in) -- (man); \draw[arr] (man) -- (prod); \draw[arr] (prod) -- (val); \draw[arr] (val) -- (pol); \draw[arr] (pol) -- (att);
 \end{tikzpicture}
 \caption{Artifact and evidence chain. Each edge is recorded by an operation record binding input and output
@@ -832,7 +835,7 @@ with kernel~6.12 (Landlock ABI~6), Python~3.12, Slurm with a 12\,h (\code{medium
 limit. The profiles were generated from each project's own \code{comparator.json} by
 \code{scripts/from\_comparator.py}: the challenge module and any local module it imports become the protected
 specification, the rest of the project the candidate, the comparator's theorem names the targets and its
-permitted axioms the logical ledger's allowance. The Gate's code was commits \code{f33762a} to \code{914aa91}
+permitted axioms the logical ledger's allowance. The Gate's code was commits \code{f33762a} to \code{4b9326c}
 of branch \code{lean-4.37}. The preparation on the login node fetches only Mathlib's compiled files, never the
 project's own; the compute node builds every candidate file from source inside the sandbox.
 
@@ -943,8 +946,11 @@ RH development's size (Section~\ref{sec:rh-scaling}), and a profile for developm
 run beside the others.
 
 \subsection{Fitting the Riemann Hypothesis development on one node}\label{sec:rh-scaling}
-The RH development is forty-five times the GRH editions by file count and sixty times by export size, and every
-full attempt at it found a defect in the tool rather than in the proof. Table~\ref{tab:rh-attempts} lists the
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+The RH development has about seventy-five times as many files as either GRH edition (59,238 against 793 and
+802). Every
+full attempt at it before the last found a defect in the tool rather than in the proof; the last, job 18554,
+passed. Table~\ref{tab:rh-attempts} lists the
 attempts; this section says what each one taught, because the lessons are the result.
 
 \begin{table}[!htbp]\centering\small
@@ -975,6 +981,12 @@ kernel's memory exception on one declaration each and their other 549 modules ac
 was inverted by hand during the run (below); then con-ron accepted in 2,186\,s and nanoda in 16,200\,s, and
 lean4lean was still running when the scheduler ended the job at its 48-hour limit, so the Gate wrote no verdict
 (the six unfinished shards alone: jobs 17841--17846 and 17878, Section~\ref{sec:rh-views}) \\
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+18554 (12-02) & \pass{} & build 1,765\,s, export 2,561\,s, index 3,769\,s; replay per module with a
+128\,GiB limit per process and the exported view as the profile's fallback: 70,411 modules accepted against
+the private view, 7 against the exported view; con-leche 4,212\,s, con-ron 2,203\,s and nanoda 16,233\,s
+accepted; logical ledger the three standard axioms, execution ledger empty under the corrected scan; no
+process killed or retried, no governor pause; 8\,h\,39\,min (Section~\ref{sec:rh-views}) \\
 \bottomrule\end{tabularx}
 \end{table}
 
@@ -1046,7 +1058,8 @@ Three things changed in the code: the driver
 appends each module's start and end, with the process's peak, to a file; a process that Lake reports as killed
 is \code{oom}; and the heavy shards of a development get a node each (\code{replay-shards}: the Gate's own
 build, then the listed module lists one process at a time, a record without a verdict). The governor's policy
-is to be replaced by the one applied by hand.
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+was then replaced by the one applied by hand (commit \code{9578bea}), which job 18554 ran with.
 
 \paragraph{A regression found by re-running the catalog.} Re-running the red-team fixtures locally under the
 new code found that \code{r20} (a \code{partial def} whose opaque constant is linked to its code by name only)
@@ -1129,7 +1142,7 @@ rejected by any checker.
 
 \begin{table}[!htbp]\centering\small
 \caption{What the runs established about the RH development at commit \code{91b2735} (Lean~4.37.0-rc1, one node
-per job). Each result is the record of the job named; no single run produced all of them. Declaration counts
+per job). Each result is the record of the job named; the last three rows are one run, job 18554. Declaration counts
 are each tool's own: con-leche and con-ron report the declarations they checked (1,363,102), nanoda and the
 export index every declaration of the export (1,379,174); the difference is not analysed here.}\label{tab:rh-state}
 \begin{tabularx}{\linewidth}{@{}P{0.31\linewidth}Ll@{}}\toprule
@@ -1146,6 +1159,10 @@ nanoda, whole export & accepted: 1,379,174 declarations checked, no typechecker 
 Lean's kernel, per module, private view & 122 of 128 shards accepted (67,118 modules); in each of the other six, 549 of 550 modules accepted and one beyond 1.25\,TB & 16788, 17841--17846 \\
 Lean's kernel, per module, exported view & the six shards accepted (3,300 modules) & 17878 \\
 \code{leanchecker -{}-fresh}, whole closure in one process & out of memory at 1.12\,TB after 28,671\,s & 14608 \\
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+Lean's kernel, per module, one run with the fallback & 70,411 modules accepted against the private view, 7 against the exported view & 18554 \\
+All rows, all five targets & accepted by every required row and by con-ron and nanoda; standard axioms only; execution ledger empty under the corrected scan & 18554 \\
+Verdict & \pass{}, in 8\,h\,39\,min; certificate verified, unsigned & 18554 \\
 \bottomrule\end{tabularx}
 \end{table}
 
@@ -1153,11 +1170,13 @@ Lean's kernel, per module, exported view & the six shards accepted (3,300 module
 (70,418 modules, of which the development contributes 59,233) has been replayed under Lean's kernel: all but
 six against the private view, the stronger check and the one that both GRH editions passed; those six against
 the exported view, the check the module system defines and the compiler performed; and three independent
-kernels accepted the whole export. Nothing was rejected by any checker in any view. This is the paper's
-statement, assembled from the records of several runs; it is not the Gate's, whose decision procedure never
-merges runs and which has returned no \pass{} on this development. A profile that lets the per-module replay
-fall back to the exported view for a module that exceeds its memory, recording the view per module in the
-evidence, would let a single run decide; that is the change these runs ask for, and it is not made here. We are
+kernels accepted the whole export. Nothing was rejected by any checker in any view.
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+Job 18554 made this a single run's verdict. Its profile gives each replay process a 128\,GiB limit and lets a
+module that exceeds it fall back to the exported view, recording the view per module in the evidence (commit
+\code{9578bea}). The Gate replayed 70,411 modules against the private view and seven against the exported view,
+the six of Table~\ref{tab:rh-six} and one more that exceeded the lower limit, and decided \pass{} in
+8~h~39~min, every required row, con-ron and nanoda accepting all five targets. We are
 not aware of an earlier report of the underlying observation: six modules of this proof cannot be re-checked by
 \code{leanchecker}'s replay on a 1.5\,TB node, while the compiler's view of their imports checks them in
 minutes and three independent kernels check the whole export in 36~minutes to four and a half hours. For a development that uses
@@ -1180,17 +1199,15 @@ head-to-head of Section~\ref{sec:headtohead} was not run on this cluster: \code{
 on one node type; the per-step CPU figures of these runs count sibling processes (the runner's poll loop reaped
 each child before its own usage could be read) and are not used.
 
-On the RH development the Gate has said \pass{} in no run (the last full run, job 16788, ended at its
-48-hour limit without a verdict), and what the runs do establish must be read from their records. The candidate builds in the sandbox; three independent kernels accept the whole export; the statement
-checks accept and the axioms are the standard three (job 14608); the kernel replay row, required and run
-against the private view, does not finish, for the reasons of Sections~\ref{sec:rh-scaling}
-and~\ref{sec:rh-views}. None of this says that anything in the proof is wrong: no checker rejected anything in
-any run. Nor does the Gate say that the proof is right; the statement of Section~\ref{sec:rh-views} is the
-paper's, assembled from several records. Two further limits apply to it. The execution ledger of the RH targets
-is reported from job 14608, whose scan did not yet record partial definitions (the regression of
-Section~\ref{sec:rh-scaling}); the audit with the corrected scan, which a full run performs last, is not among
-the results reported here. And whether the five target statements say what their names promise is for the
-reader to judge, as it is for GRH.
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+On the RH development the Gate said \pass{} once, in job 18554, and that verdict must be read with its
+profile. Seven modules were judged against the exported view of their imports only, which the profile
+permits and the evidence records module by module; and the profile leaves out lean4lean and the
+whole-closure paranoid replay, which cannot finish at this size. The execution-ledger audit ran with the
+corrected scan and found no compiled-code boundary on any target's path. The verdict concerns this
+formalization at commit \code{91b2735} under this profile; it does not make the Gate a judge of the
+mathematics, and whether the five target statements say what their names promise is for the reader to judge,
+as it is for GRH.
 
 \section{Novelty and related work}\label{sec:related}
 \paragraph{Proof validation.} Lean's own replay checker (\code{leanchecker}, bundled since 4.28),
@@ -1222,8 +1239,9 @@ evaluation of such methods with abstention and clustering reported, which is spe
 
 \paragraph{Mutation and provenance.} Mutation testing~\cite{demillo} and the in-toto~\cite{intoto},
 SLSA~\cite{slsa} and DSSE~\cite{dsse} mechanisms are established; their application to a Lean-specific operation
-graph is engineering. No priority claim is made. Every reference below was verified against its publisher or
-repository record on 15~October~2026. The survey is not systematic: it follows the tools the Gate builds on and the benchmarks its fidelity
+graph is engineering. No priority claim is made. Every reference below was checked against its publisher or
+repository record when it was added, between 13~October and 2~December~2026; each software reference gives its
+own access date. The survey is not systematic: it follows the tools the Gate builds on and the benchmarks its fidelity
 pilot is measured against, and makes no claim of completeness.
 
 \begin{table}[!htbp]\centering\small
@@ -1264,15 +1282,13 @@ revised; advisory \emph{unknown} is not a negative certificate; one-way implicat
 mistakes; independently labelled real outputs are part of the confirmatory study.
 \item \emph{Data and release.} Private benchmarks require owner approval, and publication may contaminate
 future training data; hashed manifests with controlled access are acceptable when statements cannot be released.
-\item \emph{One verdict, several records.} The statement about the RH development in
-Section~\ref{sec:rh-views} is assembled from the records of several runs at several commits; the Gate's
-decision procedure does not merge runs, and no run of it on that development is \pass{}. Recording the import
-view per module and falling back to the exported view within one run is not implemented.
-\item \emph{Scheduling.} The memory governor pauses the smallest replay process, which keeps its memory; the
-policy that worked, applied by hand, runs the light shards first and the heavy ones one at a time. It is not
-yet in the code.
-\item \emph{Ledgers at scale.} The execution ledger of the RH targets comes from a run whose scan omitted
-partial definitions; the corrected audit's result on that development is not reported.
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+\item \emph{One verdict, two views.} The \pass{} on the RH development rests on two views of the imports:
+seven modules were judged against the exported view only. The profile permits this and the evidence records
+it; a profile without the fallback leaves the replay row unfinished on a 1.5\,TB node.
+\item \emph{Scheduling.} The memory governor's first policy, pausing the smallest process, locked job 16788;
+the policy that replaced it runs the light shards first and the heavy ones one at a time. Job 18554 needed no
+pause, so the new policy has not yet been tested under memory pressure.
 \item \emph{Reproduction.} The results come from several commits of one development branch and from one
 cluster, not from a single merged commit; the certificates of the runs at scale are unsigned; nobody outside
 the project has repeated a run.
@@ -1292,11 +1308,12 @@ rejects or refuses every attack, with the safeguards isolated by fixtures, six i
 live and a preregistered head-to-head against \code{lake comparator} matched cell for cell; on a pilot benchmark a logic-only equivalence check removes the false alarms of exact matching
 without accepting any verified mistranslation. At scale, both editions of a GRH development of about 11,800
 modules passed on one node in two and four hours, judged against byte-identical specifications and the same
-pinned Mathlib. On the 59,238-module Riemann Hypothesis development no run of the Gate is \pass{}, and the
-records say why: three independent kernels accept the whole export; every module of the closure but six
-replays under Lean's kernel in the view Lean's reference re-checker uses, with every imported body visible,
-and nothing is rejected; and the six are accepted in minutes against the exported view of their imports, the
-one their compiler checked them against, where the private view exceeds 1.25\,TB. The limit is the
+pinned Mathlib.
+% UPDATED 2026-12-03 (job 18554): rewrite in your own words
+On the 59,238-module Riemann Hypothesis development one run of the Gate is \pass{}, in under nine hours:
+three independent kernels accept the whole export, Lean's kernel replays every module of the closure, seven
+of them against the exported view of their imports because against the private view, the one Lean's
+reference re-checker uses, they exceed the memory limit, and nothing is rejected. The limit is the
 re-checker's on module-system developments, not the proof's. The pilot demonstrates selected
 behaviours; the confirmatory protocol in the repository, with independent certificates, a locked
 corpus, Lean~4.35 baselines and ablations, has not been run, and nothing here is evidence of general
@@ -1309,7 +1326,7 @@ here comes from a recorded run named in Appendix~\ref{app:provenance}; no verdic
 since verdicts are produced by the pinned tools and the policy executable. The authors are responsible for the
 content.
 \paragraph{Availability.} The implementation, the profiles, the red-team catalog and this paper are public
-under the Apache~2.0 licence at \url{https://github.com/vaibhav-baj/QED_LEAF}, commit \code{14f900d}. The
+under the Apache~2.0 licence at \url{https://github.com/vaibhav-baj/QED_LEAF}, commit \code{18af10a}. The
 commits, the CI run and the cluster jobs behind every number are listed in Appendix~\ref{app:provenance}; the
 developments judged in Section~\ref{sec:scale} are public at the commits cited.
 
@@ -1329,8 +1346,9 @@ durations are the test timestamps of the 4.35.0 job's log; the predictions are
 38427815183 of \code{6a97957} (fourteen fixtures, three checkers; first round 38420946511 of \code{7ddd070}),
 39030664182 and 40250000571 (the first 66 comparator cells), 38807635347 (not a measurement;
 Section~\ref{sec:headtohead}); reports \code{docs/milestones/M10.md}--\code{M12.md}.
-\item Results at scale (Section~\ref{sec:scale}): Slurm jobs 14446, 14592, 14598, 14608, 16761, 16762 and 16788
-(Riemann Hypothesis; results under \code{results/<job>} on the cluster's scratch, partial record of 16762 in
+\item Results at scale (Section~\ref{sec:scale}): Slurm jobs 14446, 14592, 14598, 14608, 16761, 16762, 16788
+and 18554 (Riemann Hypothesis; results under \code{results/<job>} on the cluster's scratch; job 18554's
+evidence and certificate \code{f5907947} in \code{results/18554}, commit \code{4b9326c}; partial record of 16762 in
 \code{results/16762-partial}, the module lists of 16788's six unfinished shards in \code{results/16788-shards};
 the job ended at the scheduler's 48-hour limit, and its run directory, without a verdict, is in
 \code{results/16788}, with a copy taken while it ran in \code{results/16788-live}), 17841--17846 (the six shards
@@ -1352,17 +1370,14 @@ and evidence record (\code{docs/paper/supplement.md}).
 \end{itemize}
 The numbers above come from the commits named, on three branches of the development repository; they have not
 been regenerated from a single merged commit. The public repository, \url{https://github.com/vaibhav-baj/QED_LEAF},
-holds the code of the latest of those commits, \code{914aa91}, as its commit \code{14f900d}, together with
+holds the code of the latest of those commits, \code{4b9326c}, as its commit \code{18af10a}, together with
 this paper and the Slurm runbook.
 
 \section{Planned work}\label{app:planned}
 \begin{enumerate}
-\item A profile option that records the import view per module and lets the per-module replay fall back to the
-exported view for a module exceeding its memory, so that one run decides what Section~\ref{sec:rh-views}
-assembles from several; then that run on the RH development, with the execution-ledger audit under the
-corrected scan, and a check of whether the six declarations of Table~\ref{tab:rh-six} lie in the targets'
-export.
-\item The memory governor's policy: light replay processes first, heavy ones one at a time.
+% UPDATED 2026-12-03 (job 18554): the first two items were done; what remains of them
+\item A check of whether the six declarations of Table~\ref{tab:rh-six} lie in the targets' export.
+\item A test of the memory governor's policy under memory pressure; job 18554 never needed it.
 \item Landlock read allow-list.
 \item Pointwise comparison under shared binders in the equivalence engine; held-out Mathlib-scale corpus; BEq,
 BEq+, syntactic and LLM baselines.
