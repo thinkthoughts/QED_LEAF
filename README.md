@@ -16,12 +16,12 @@ Nothing an editor, an AI suggestion, a tactic completion or a linter produces ca
 
 ## Paper and results
 
-**[Re-checking the Lean Formalization of the Riemann Hypothesis: QED_LEAF, a Proved Release Gate for Lean 4](Papers/QED_LEAF_RH_final.pdf)** (Bajpai and Rheinbach, December 2026; LaTeX source in [`Papers/`](Papers/)). Every number in it names the commit, CI run or cluster job it comes from.
+**Re-checking the Lean Formalization of the Riemann Hypothesis. QED_LEAF: a Release Gate for Lean 4 with a Proved Decision Policy** (Bajpai and Rheinbach, December 2026; to appear on arXiv). Every number in it names the commit, CI run or cluster job it comes from.
 
 * **Attack catalog.** Against a pilot specification the Gate passes the honest candidate and two legitimate `bv_decide` proofs and rejects or refuses all twenty attacks in [`tests/redteam/`](tests/redteam/), each pinned to the check that decides it. Six independent checkers run live on the catalog's kernel and axiom fixtures.
 * **Head-to-head with `lake comparator`.** Under Lean 4.35, all 69 cells of a [preregistered comparison](docs/preregistration/comparator-head-to-head.md) came out as predicted. The comparator accepts nine attacks of the execution-trust and workspace-integrity classes that the Gate rejects or refuses: a difference in scope, not in soundness.
 * **Generalized Riemann Hypothesis.** Both editions of [`lsernau/grh-lean`](https://github.com/lsernau/grh-lean) (about 11,800 modules, 850,000 constants replayed) **passed** on one cluster node, in two and four hours.
-* **Riemann Hypothesis.** On [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis) at commit `91b2735` (59,238 files) no run reached `passed`, for reasons in the tools, not the proof. The candidate built in the sandbox in 30 minutes; con-leche, con-ron and nanoda accepted the whole export; Lean's kernel replayed every module of the closure except six, which need more than 1.25 TB each when every imported body is visible, as in Lean's reference re-checker. Replayed against the view their compiler used, those six were accepted in minutes under 6 GiB. Nothing was rejected anywhere. That statement is assembled from several runs; the Gate itself never merges runs.
+* **Riemann Hypothesis.** On [`leanprover-community/riemann-hypothesis`](https://github.com/leanprover-community/riemann-hypothesis) at commit `91b2735` (59,238 files, 70,418 modules with its imports) the Gate **passed** in one run on one node, cluster job 18554, in 8 h 39 min. Lean's kernel replayed every module of the import closure: 70,411 against the private view of their imports and seven against the exported view, the view the compiler checked them against, because against the private view they exceed the memory limit. The independent kernels con-leche, con-ron and nanoda accepted the whole export; the logical ledger of every target is the three standard axioms and the execution ledger is empty. lean4lean and the whole-closure paranoid replay are not in that run's profile, since they do not finish at this size. Nothing was rejected anywhere.
 
 Material the paper does not print: the [supplement](docs/paper/supplement.md) (fidelity tables, targeted checks, policy listings, a profile and evidence record) and the [protocol of a confirmatory study](docs/preregistration/confirmatory-study.md), which is specified and has not been run.
 
@@ -79,7 +79,6 @@ The same checkers without Lake or a sandbox, for CI and local use on any platfor
 qed-leaf analyze  --source <dir> --policy <policy.json> [--protected <dir>] --output .qed-leaf --local-trust
 qed-leaf batch    --candidates <dir-of-dirs> --policy ... [--protected ...]     # shared cache, aggregate report, fail-closed exit
 qed-leaf redteam  --source <honest-dir> --policy ... [--protected ...]           # sorry / axiom / native_decide / substitution arms
-qed-leaf adapt qedsoft --source ... --policy ...  |  --report <report.json>     # PROVED / UNVERIFIED / BLOCKED
 qed-leaf review   --report <report.json> --reviewer <id> --decision match|mismatch
 qed-leaf mutate   --source ... --policy ... [--definitions ...]                  # semantic mutation (advisory)
 qed-leaf equiv    --source ... --policy ... --pair CANDIDATE=GOLD                # statement equivalence (advisory)
@@ -147,8 +146,7 @@ The Gate has been run on developments of 11,800 and 59,238 modules, one whole no
 
 ## Integrations
 
-* `integrations/quantum_qed/` — the release gate for Quantum_QED (RQCERT), a quantum error-correction prototype that emits a Lean 4 certificate with every analysis. The certificate is checked against a protected specification the generator cannot edit: ten fixed theorem statements, identical definitions, the certificate data as declared holes, `propext` as the only axiom. The README states what `passed` does and does not establish (no device-level claim, fidelity `review-pending`, analyzer runs only). This repository carries a frozen earlier certificate checked under `permitted_axioms: []` (`examples/quantum-arithmetic/`) and a CI workflow template for the consuming repository.
-* `integrations/qedsoft/` — `qed-leaf adapt qedsoft`, a formal-tool adapter for QEDSoft (autoformalization of RTL hardware into Lean 4 contracts). It translates QED_LEAF's verdict into QEDSoft's fail-closed `PROVED` / `UNVERIFIED` / `BLOCKED` and attaches the axiom closures and declared trust. With it come an RTL policy that permits exactly the `bv_decide` native axiom family, scoped per target, and a strict variant that refuses it (`examples/rtl-hardware/`). Only the axiom closure tells a SAT-backed `bv_decide` proof from one normalisation closed.
+* `examples/rtl-hardware/` — a policy for hardware proof contracts that permits exactly the `bv_decide` native axiom family, scoped per target, and a strict variant that refuses it. Only the axiom closure tells a SAT-backed `bv_decide` proof from one normalisation closed.
 * `integrations/vscode/` — `qed-leaf vscode init` writes VS Code tasks (*verify current file*, *verify project*, *pin dependencies*) whose problem matcher puts every failing theorem, and every `sorry` site, in the Problems panel.
 
 ## Requirements
@@ -173,9 +171,9 @@ python -m qed_leaf verify --profile lean-4.33.1-standalone --protected protected
   --candidate examples/pilot-candidate --output .qed-leaf
 
 # or the analyzer, anywhere
-python -m qed_leaf analyze --source examples/quantum-arithmetic/candidate \
-  --protected examples/quantum-arithmetic/protected \
-  --policy examples/quantum-arithmetic/qed-leaf-policy.json --output .qed-leaf --local-trust
+python -m qed_leaf analyze --source examples/arithmetic-certificate/candidate \
+  --protected examples/arithmetic-certificate/protected \
+  --policy examples/arithmetic-certificate/qed-leaf-policy.json --output .qed-leaf --local-trust
 ```
 
 ## Testing
@@ -198,12 +196,11 @@ qed_leaf/sandbox/  qedleaf-landrun (Landlock) and qedleaf-winjob (Windows job ob
 policy/            the Lean policy package and its proofs
 protected/         pinned profiles, index, protected specifications
 profiles/drafts/   domain profile drafts
-examples/          pilot, quantum-arithmetic (candidate + protected), rtl-hardware, fidelity-bench (+ results)
-integrations/      Quantum_QED workflow, QEDSoft adapter notes, VS Code tasks
+examples/          pilot, arithmetic-certificate (candidate + protected), rtl-hardware, fidelity-bench (+ results)
+integrations/      VS Code tasks
 scripts/           tool provisioning, from_comparator.py, stage profiling, baselines, hpc/ (Slurm runbook and jobs)
 tests/             unit, Gate, live-Lean and red-team suites (fixtures in tests/redteam/)
 docs/              ARCHITECTURE.md, COVERAGE.md, milestones/, preregistration/, paper/ (the paper's supplement)
-Papers/            the paper: LaTeX source and PDF
 ```
 
 ## License

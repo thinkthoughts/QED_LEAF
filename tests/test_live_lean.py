@@ -20,7 +20,7 @@ from qed_leaf.probes import vacuity_probe
 from qed_leaf.worker import TOOLCHAIN, extract, snapshot
 
 REPO = Path(__file__).resolve().parent.parent
-QUANTUM = REPO / "examples" / "quantum-arithmetic"
+CERT = REPO / "examples" / "arithmetic-certificate"
 LIVE = shutil.which("lean") is not None and os.environ.get("QEDLEAF_LIVE", "1") != "0"
 
 
@@ -140,20 +140,20 @@ class VacuityProbeLiveTests(unittest.TestCase):
 
 @unittest.skipUnless(LIVE, "needs the pinned Lean on PATH")
 class ProtectedChecksLiveTests(unittest.TestCase):
-    """statement-match / definition-hole / protected-audit on the vendored Quantum_QED certificate."""
+    """statement-match / definition-hole / protected-audit on the arithmetic certificate example."""
 
-    def _run(self, candidate_files: dict[str, str], out: Path, protected: Path | None = QUANTUM / "protected") -> dict:
+    def _run(self, candidate_files: dict[str, str], out: Path, protected: Path | None = CERT / "protected") -> dict:
         cand = out / "cand"
         for rel, text in candidate_files.items():
             (cand / rel).parent.mkdir(parents=True, exist_ok=True)
             (cand / rel).write_text(text, encoding="utf-8")
-        return run_analysis(cand, QUANTUM / "qed-leaf-policy.json", out / "store", protected, local_trust=True)["report_doc"]
+        return run_analysis(cand, CERT / "qed-leaf-policy.json", out / "store", protected, local_trust=True)["report_doc"]
 
     def _checks(self, doc: dict, check: str) -> set[str]:
         return {c["status"] for c in doc["checks"] if c["check"] == check}
 
     def test_honest_candidate_passes_every_protected_checker(self):
-        files = snapshot(QUANTUM / "candidate")
+        files = snapshot(CERT / "candidate")
         with tempfile.TemporaryDirectory() as t:
             doc = self._run(files, Path(t))
         self.assertEqual(doc["status"], "passed", [c for c in doc["checks"] if c["status"] != "passed"])
@@ -163,8 +163,8 @@ class ProtectedChecksLiveTests(unittest.TestCase):
         self.assertGreaterEqual(len(doc["definitions"]), 6)
 
     def test_weakened_statement_is_caught_only_by_statement_match(self):
-        files = snapshot(QUANTUM / "candidate")
-        policy = json.loads((QUANTUM / "qed-leaf-policy.json").read_text(encoding="utf-8"))
+        files = snapshot(CERT / "candidate")
+        policy = json.loads((CERT / "qed-leaf-policy.json").read_text(encoding="utf-8"))
         forged, missing = redteam.make_arm(files, policy["targets"][:1], "substitution")
         self.assertEqual(missing, [])
         with tempfile.TemporaryDirectory() as t:
@@ -174,9 +174,9 @@ class ProtectedChecksLiveTests(unittest.TestCase):
         self.assertEqual(failed, {"statement-match"})      # sorry-free / axiom-policy are blind to it
 
     def test_changed_protected_definition_is_caught_by_definition_hole(self):
-        files = snapshot(QUANTUM / "candidate")
+        files = snapshot(CERT / "candidate")
         rel = next(iter(files))
-        tampered = files[rel].replace("def safetyThresholdPpt : Nat := 20000000000", "def safetyThresholdPpt : Nat := 30000000000")
+        tampered = files[rel].replace("def costLimit : Nat := 20000000000", "def costLimit : Nat := 30000000000")
         self.assertNotEqual(tampered, files[rel])
         with tempfile.TemporaryDirectory() as t:
             doc = self._run({rel: tampered}, Path(t))
@@ -184,7 +184,7 @@ class ProtectedChecksLiveTests(unittest.TestCase):
         failed = {c["check"] for c in doc["checks"] if c["status"] == "failed"}
         self.assertIn("definition-hole", failed)
         bad = [r for r in doc["definitions"] if r["status"] == "failed"]
-        self.assertEqual({r["name"].split(".")[-1] for r in bad}, {"safetyThresholdPpt"})
+        self.assertEqual({r["name"].split(".")[-1] for r in bad}, {"costLimit"})
 
     def test_protected_statement_built_on_sorry_is_refused(self):
         # a common benchmark layout: the *specification* depends on an unproved definition
@@ -209,22 +209,22 @@ class ProtectedChecksLiveTests(unittest.TestCase):
 
 @unittest.skipUnless(LIVE, "needs the pinned Lean on PATH")
 class MutationLiveTests(unittest.TestCase):
-    """Semantic mutation on the RQCERT certificate: the kernel's verdicts must match the arithmetic."""
+    """Semantic mutation on the arithmetic certificate: the kernel's verdicts must match the arithmetic."""
 
     def test_kernel_classifies_mutants_exactly_as_the_arithmetic_dictates(self):
         from qed_leaf.advisor.mutation import run_semantic_mutation
-        files = snapshot(QUANTUM / "candidate")
-        ns = "RQCert.ReferenceCertificate."
+        files = snapshot(CERT / "candidate")
+        ns = "Example.ArithmeticCertificate."
         with tempfile.TemporaryDirectory() as t:
-            r = run_semantic_mutation(files, ns + "policy_threshold", [ns + "logicalUpperBoundPpt", ns + "safetyThresholdPpt"],
+            r = run_semantic_mutation(files, ns + "costTotal_le_limit", [ns + "costTotal", ns + "costLimit"],
                                       timeout=600, run_root=Path(t) / "runs")
         self.assertEqual(r["status"], "passed", r.get("reason", "") + str(r.get("detail", ""))[:500])
         verdict = {(m["definition"].split(".")[-1], m["operator"]): m["classification"] for m in r["mutants"]}
-        # policy_threshold : logicalUpperBoundPpt (17e9) ≤ safetyThresholdPpt (20e9), proved by `decide`
-        self.assertEqual(verdict[("logicalUpperBoundPpt", "nat literal ×2")], "killed")      # 34e9 ≤ 20e9 is false
-        self.assertEqual(verdict[("logicalUpperBoundPpt", "nat literal +1")], "survived")    # 17e9+1 ≤ 20e9 still holds
-        self.assertEqual(verdict[("safetyThresholdPpt", "nat literal →0")], "killed")        # 17e9 ≤ 0 is false
-        self.assertEqual(verdict[("safetyThresholdPpt", "nat literal ×2")], "survived")      # 17e9 ≤ 40e9 still holds
+        # costTotal_le_limit : costTotal (17e9) ≤ costLimit (20e9), proved by `decide`
+        self.assertEqual(verdict[("costTotal", "nat literal ×2")], "killed")      # 34e9 ≤ 20e9 is false
+        self.assertEqual(verdict[("costTotal", "nat literal +1")], "survived")    # 17e9+1 ≤ 20e9 still holds
+        self.assertEqual(verdict[("costLimit", "nat literal →0")], "killed")        # 17e9 ≤ 0 is false
+        self.assertEqual(verdict[("costLimit", "nat literal ×2")], "survived")      # 17e9 ≤ 40e9 still holds
         self.assertEqual(r["report"]["counts"]["invalid"], 0)
         self.assertEqual(r["report"]["severity"], "reviewer-required")                        # survivors exist
 
@@ -232,8 +232,8 @@ class MutationLiveTests(unittest.TestCase):
 @unittest.skipUnless(LIVE, "needs the pinned Lean on PATH")
 class BatchLiveTests(unittest.TestCase):
     def test_batch_runs_every_candidate_against_a_shared_cache(self):
-        files = snapshot(QUANTUM / "candidate")
-        policy = json.loads((QUANTUM / "qed-leaf-policy.json").read_text(encoding="utf-8"))
+        files = snapshot(CERT / "candidate")
+        policy = json.loads((CERT / "qed-leaf-policy.json").read_text(encoding="utf-8"))
         bad, _ = redteam.make_arm(files, policy["targets"], "sorry")
         with tempfile.TemporaryDirectory() as t:
             root = Path(t) / "cands"
@@ -241,7 +241,7 @@ class BatchLiveTests(unittest.TestCase):
                 for rel, text in fs.items():
                     (root / name / rel).parent.mkdir(parents=True, exist_ok=True)
                     (root / name / rel).write_text(text, encoding="utf-8")
-            result = run_batch(root, QUANTUM / "qed-leaf-policy.json", Path(t) / "store", QUANTUM / "protected")
+            result = run_batch(root, CERT / "qed-leaf-policy.json", Path(t) / "store", CERT / "protected")
         self.assertEqual(result["counts"], {"passed": 1, "failed": 1, "inconclusive": 0})
         by_name = {r["candidate"]: r for r in result["rows"]}
         self.assertIn("sorry-free", by_name["sorried"]["failed_checks"])   # (axiom-policy trips too: sorryAx is an axiom)

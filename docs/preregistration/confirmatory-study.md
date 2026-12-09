@@ -1,6 +1,6 @@
 # Protocol of the confirmatory study
 
-**Status: specified, not run.** This is the protocol the QED_LEAF paper (`Papers/QED_LEAF_RH_final.tex`) refers to
+**Status: specified, not run.** This is the protocol the QED_LEAF paper (Bajpai and Rheinbach, *Re-checking the Lean Formalization of the Riemann Hypothesis*, December 2026) refers to
 in its discussion and conclusion; it was a section of the paper's draft of 1 December 2026. Before the study is
 run, the protocol, commit, profiles, datasets, primary metrics, resource budget and exclusion rules are frozen. The
 paper's pilot informs feasibility, not the hypothesis test.

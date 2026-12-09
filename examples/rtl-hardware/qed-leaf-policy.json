@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "description": "RTL proof contracts (QEDSoft-generated shape): core Lean + BitVec. bv_decide proofs that reach the SAT solver depend on a per-declaration `_native.bv_decide` axiom (the LRAT checker runs as compiled code); this profile permits exactly that axiom family, scoped to each target, and records the trust in every report.",
+  "description": "RTL proof contracts: core Lean + BitVec. bv_decide proofs that reach the SAT solver depend on a per-declaration `_native.bv_decide` axiom (the LRAT checker runs as compiled code); this profile permits exactly that axiom family, scoped to each target, and records the trust in every report.",
   "targets": [
     "p1",
     "p2",

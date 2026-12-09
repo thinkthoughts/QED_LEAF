@@ -233,7 +233,7 @@ class PolicySchema2Tests(unittest.TestCase):
     def test_unicode_lean_names_are_valid_targets(self):
         # real theorem names with Greek letters or subscripts were rejected by an ASCII-only name rule
         for name in ("card_le_αβ", "foo₁'", "Nat.succ_le_iff", "decide_eq_true!", "ne_of_lt?",
-                     "«weird name».x", "RQCert.ReferenceCertificate.policy_threshold"):
+                     "«weird name».x", "Example.ArithmeticCertificate.costTotal_le_limit"):
             p = self._base(); p["targets"] = [name]
             validate_policy(p)
         for bad in ("1abc", "a b", "a..b", "", ".a", "a."):

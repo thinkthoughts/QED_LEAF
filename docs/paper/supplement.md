@@ -1,6 +1,6 @@
 # Supplement to the QED_LEAF paper
 
-Material the paper (`Papers/QED_LEAF_RH_final.tex`) refers to and does not print. Everything here was measured;
+Material the paper (Bajpai and Rheinbach, *Re-checking the Lean Formalization of the Riemann Hypothesis*, December 2026) refers to and does not print. Everything here was measured;
 the paper's provenance appendix names the commit or CI run for each item.
 
 ## 1. Policy types and theorem statements

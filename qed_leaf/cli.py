@@ -115,25 +115,6 @@ def review(args: argparse.Namespace) -> int:
     return 0
 
 
-def adapt(args: argparse.Namespace) -> int:
-    if args.system == "qedsoft":
-        from .integrations import qedsoft
-        if args.report:
-            doc = qedsoft.adapt_file(Path(args.report))
-        else:
-            from .analyze import run_analysis
-            summary = run_analysis(Path(args.source), Path(args.policy), Path(args.output),
-                                   Path(args.protected) if args.protected else None, local_trust=True,
-                                   **_analysis_kwargs(args))
-            report = summary["report_doc"]
-            report["_id"] = summary["report"]
-            doc = qedsoft.adapt(report)
-        print(json.dumps(doc, indent=2))
-        return 0 if doc["status"] == "PROVED" else 2
-    print(json.dumps({"status": "error", "reason": f"unknown system {args.system}"}), file=sys.stderr)
-    return 2
-
-
 def _add_analysis_args(p: argparse.ArgumentParser, with_source: bool = True) -> None:
     if with_source:
         p.add_argument("--source", required=True)
@@ -197,27 +178,11 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--note")
     rv.set_defaults(func=review)
 
-    ad = sub.add_parser("adapt", help="present a result in another system's vocabulary")
-    ad.add_argument("system", choices=["qedsoft"])
-    ad.add_argument("--report", help="an existing analyzer report to translate")
-    ad.add_argument("--source")
-    ad.add_argument("--policy")
-    ad.add_argument("--output", default=".qed-leaf")
-    ad.add_argument("--protected")
-    ad.add_argument("--timeout", type=float, default=None)
-    ad.add_argument("--memory-mb", type=int, default=None)
-    ad.add_argument("--jobs", type=int, default=None)
-    ad.add_argument("--no-cache", action="store_true")
-    ad.add_argument("--include", action="append")
-    ad.set_defaults(func=adapt)
-
     from .advisor import cli as advisor_cli
     from .gate import cli as gate_cli
     gate_cli.register(sub)
     advisor_cli.register(sub)
     args = parser.parse_args(argv)
-    if args.command == "adapt" and not args.report and not (args.source and args.policy):
-        parser.error("adapt needs --report, or --source and --policy")
     try:
         return args.func(args)
     except (OSError, ValueError, KeyError) as error:

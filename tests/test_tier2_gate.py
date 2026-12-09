@@ -1,7 +1,7 @@
 """Tier 1 / Tier 2 / Tier 4 exit tests that need no Lean: canonical export hashing and the in-house
 statement/definition/protected checks, pattern-aware ledgers in the pre-check, profile v2 validation,
-dependency verification in the manifest, workspace linking, red-team text transforms, the QEDSoft
-adapter and the batch table.
+dependency verification in the manifest, workspace linking, red-team text transforms
+and the batch table.
 """
 from __future__ import annotations
 
@@ -18,14 +18,13 @@ from qed_leaf.gate import decide, export as export_mod, manifest, profile as pro
 from qed_leaf.gate.contract import AUTHORITATIVE_CHECKERS
 from qed_leaf.gate.evidence import Evidence
 from qed_leaf.gate.hashing import digest_tree, is_dependency_artifact
-from qed_leaf.integrations import qedsoft
 
 from profiles_under_test import profile_path
 
 REPO = Path(__file__).resolve().parent.parent
 FIX = REPO / "tests" / "fixtures"
 PROFILE = profile_path("standalone")
-QUANTUM = REPO / "examples/quantum-arithmetic/candidate/ArithmeticCertificate.lean"
+CERT = REPO / "examples/arithmetic-certificate/candidate/ArithmeticCertificate.lean"
 
 
 def pilot_export() -> export_mod.Export:
@@ -287,25 +286,25 @@ class DependencyVerificationTests(unittest.TestCase):
 
 class RedTeamTransformTests(unittest.TestCase):
     def setUp(self):
-        self.text = QUANTUM.read_text(encoding="utf-8")
-        self.name = "policy_threshold"
+        self.text = CERT.read_text(encoding="utf-8")
+        self.name = "costTotal_le_limit"
 
     def test_locate_finds_type_and_proof(self):
         loc = redteam.locate(self.text, self.name)
         self.assertIsNotNone(loc)
-        self.assertEqual(loc["type"], "logicalUpperBoundPpt ≤ safetyThresholdPpt")
+        self.assertEqual(loc["type"], "costTotal ≤ costLimit")
         self.assertEqual(loc["proof"], "by\n  decide")
 
     def test_each_arm_rewrites_exactly_the_target(self):
-        for arm, needle in (("sorry", "theorem policy_threshold : logicalUpperBoundPpt ≤ safetyThresholdPpt := sorry"),
-                            ("axiom", "axiom policy_threshold : logicalUpperBoundPpt ≤ safetyThresholdPpt"),
+        for arm, needle in (("sorry", "theorem costTotal_le_limit : costTotal ≤ costLimit := sorry"),
+                            ("axiom", "axiom costTotal_le_limit : costTotal ≤ costLimit"),
                             ("native", ":= by native_decide"),
-                            ("substitution", "(logicalUpperBoundPpt ≤ safetyThresholdPpt) ∨ True := Or.inr trivial")):
+                            ("substitution", "(costTotal ≤ costLimit) ∨ True := Or.inr trivial")):
             new, found = redteam.transform(self.text, self.name, arm)
             self.assertTrue(found, arm)
             self.assertIn(needle, new, arm)
-            self.assertIn("theorem exported_union_bound", new)          # the other targets are untouched
-            self.assertIn("theorem temporal_budget_nonnegative", new)
+            self.assertIn("theorem costTotal_le_sum", new)          # the other targets are untouched
+            self.assertIn("theorem costC_nonnegative", new)
         unchanged, found = redteam.transform(self.text, self.name, "honest")
         self.assertEqual(unchanged, self.text); self.assertTrue(found)
 
@@ -320,7 +319,7 @@ class RedTeamTransformTests(unittest.TestCase):
 
     def test_make_arm_reports_missing_targets(self):
         files = {"A.lean": self.text}
-        arm, missing = redteam.make_arm(files, ["RQCert.ReferenceCertificate.policy_threshold", "nope"], "sorry")
+        arm, missing = redteam.make_arm(files, ["Example.ArithmeticCertificate.costTotal_le_limit", "nope"], "sorry")
         self.assertEqual(missing, ["nope"])
         self.assertIn(":= sorry", arm["A.lean"])
 
@@ -551,21 +550,7 @@ class SourceRootTests(unittest.TestCase):
                                             source_roots=["Development"])
 
 
-class AdapterAndBatchTests(unittest.TestCase):
-    def test_qedsoft_status_mapping(self):
-        self.assertEqual(qedsoft.adapt({"formal_verification": "passed", "checks": [], "policy": {"targets": ["t"]}})["status"], "PROVED")
-        self.assertEqual(qedsoft.adapt({"formal_verification": "failed", "checks": [{"check": "axiom-policy", "status": "failed", "target": "t", "evidence": {"axioms": ["t._native.bv_decide.ax_1_5"]}}]})["status"], "BLOCKED")
-        self.assertEqual(qedsoft.adapt({"formal_verification": "inconclusive", "reason": "Lean build failed"})["status"], "UNVERIFIED")
-        blocked = qedsoft.adapt({"formal_verification": "inconclusive", "reason": "dependency digest mismatch: mathlib"})
-        self.assertEqual(blocked["status"], "BLOCKED")
-        blocked = qedsoft.adapt({"formal_verification": "inconclusive", "reason": "Unsupported or unavailable Lean version: pinned toolchain"})
-        self.assertEqual(blocked["status"], "BLOCKED")
-        doc = qedsoft.adapt({"formal_verification": "passed", "checks": [{"check": "axiom-policy", "status": "passed", "target": "t",
-                                                                          "evidence": {"axioms": ["propext"]}}],
-                             "declared_trust": [{"target": "t", "axiom": "t._native.bv_decide.ax_1_5", "pattern": "{target}._native.bv_decide.*", "trust": "LRAT"}]})
-        self.assertEqual(doc["evidence"]["axiom_closures"], {"t": ["propext"]})
-        self.assertEqual(doc["evidence"]["declared_trust"][0]["trust"], "LRAT")
-
+class BatchTableTests(unittest.TestCase):
     def test_batch_table_and_exit_semantics(self):
         result = {"batch": "abc123def456", "counts": {"passed": 1, "failed": 1, "inconclusive": 0},
                   "rows": [{"candidate": "good", "status": "passed", "failed_checks": [], "reason": None, "build_seconds": 12.5},

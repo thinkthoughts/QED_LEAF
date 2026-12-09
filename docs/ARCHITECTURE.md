@@ -59,7 +59,7 @@
    │                vacuity-probe when a protected spec is given), declared trust, timing, review hook
    ├── batch.py     N candidates × 1 policy (× 1 protected spec), shared cache, aggregate report
    ├── redteam.py   sorry / axiom / native_decide / statement-substitution arms from an honest candidate
-   ├── probes.py    runs Vacuity.lean; integrations/qedsoft.py maps outcomes to PROVED/UNVERIFIED/BLOCKED
+   ├── probes.py    runs Vacuity.lean
    └── proc.py      cross-platform process layer shared with the Gate runner
 
    qed_leaf/advisor/  (separate package; the Gate never imports it)
@@ -95,7 +95,3 @@
 | `windows-job` | unrestricted | unrestricted | advisory only |
 
 The class actually used is recorded in every process record and in the certificate (`isolation`).
-
-## Relationship to QEDRank
-
-The Gate's evidence — a verdict matrix over independent checkers, two trust ledgers, a statement-integrity result, declared trust and full provenance — is exactly the input QEDRank's trust lattice ranks. The certificate schema (`qed_leaf/schema/`) is the shared contract.

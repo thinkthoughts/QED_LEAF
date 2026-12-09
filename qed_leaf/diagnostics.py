@@ -24,8 +24,8 @@ STANDARD_AXIOMS = ("propext", "Quot.sound", "Classical.choice")
 def locate(files: dict[str, str], module: str | None, name: str) -> tuple[str, int, int] | None:
     """(relative path, 1-based line, 1-based column of the name) of a declaration, or None.
 
-    Lean reports fully qualified names (`RQCert.ReferenceCertificate.policy_threshold`) while the source
-    may declare `policy_threshold` inside `namespace RQCert.ReferenceCertificate`, so successively
+    Lean reports fully qualified names (`Example.ArithmeticCertificate.costTotal_le_limit`) while the source
+    may declare `costTotal_le_limit` inside `namespace Example.ArithmeticCertificate`, so successively
     shorter suffixes of the name are tried, in the declaring module's file first.
     """
     preferred = module.replace(".", "/") + ".lean" if module else None
