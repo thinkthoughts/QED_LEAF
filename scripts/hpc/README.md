@@ -107,7 +107,7 @@ Four things keep a development of tens of thousands of modules within one node:
   down from the submitting shell. `node.txt` records the limits; set `QEDLEAF_LEAN_THREADS` yourself to override.
 - **Lean's replay goes module by module** (profile `leanchecker` with `mode: per-module`, `jobs: N`;
   `scripts/from_comparator.py --replay-jobs N`). `leanchecker --fresh` replays the whole closure in one process:
-  on the Riemann Hypothesis development (1,379,174 declarations) it reached the 1.1 TB per-process cap after 8 h.
+  on the Riemann Hypothesis development (1,379,174 declarations) it reached the 1.1 TiB per-process cap after 8 h.
   Per module, Lean's kernel replays each module's own declarations against its imports (`qed_leaf/Replay.lean`,
   the code of `leanchecker`'s own per-module mode), the closure's modules dealt to N processes. The row is accepted
   only when every module of the closure was replayed; a kernel rejection anywhere rejects it. A module whose check
@@ -170,7 +170,7 @@ of gigabytes alone (jobs 17841-17846: 103 passed a terabyte on `SliceTensors.Asc
 had checked the same modules within the 30-minute build. The difference is what the kernel is allowed to unfold.
 Lean compiles a `module` file with its imports at the *exported* level: a definition not marked `@[expose]` is opaque
 outside its module. The replay driver, like `leanchecker`, loads the *private* level, every body visible, and the
-kernel's unfolding then runs away on these proofs (`leanchecker --fresh` did the same at 1.1 TB in job 14608). Both
+kernel's unfolding then runs away on these proofs (`leanchecker --fresh` did the same at 1.1 TiB in job 14608). Both
 views judge the same proof terms; the exported view is the check the module system defines and the compiler
 performed. `QEDLEAF_REPLAY_LEVEL=exported` selects it:
 
@@ -186,7 +186,7 @@ acceptance is the stronger result, an exported-level one is the compiler's.
 
 ## 3c. One run that decides: the replay's own limit and the fallback view
 
-The six shards of 3b ended the same way alone with 1.25 TB (jobs 17841–17846): one module each at exactly the limit
+The six shards of 3b ended the same way alone with 1.2 TiB (jobs 17841–17846): one module each at exactly the limit
 after 5–12 hours, the kernel raising "excessive memory consumption detected" on a single declaration. Against the
 *exported* view of their imports, the one Lean's compiler checks a module-system file against (definitions not
 marked `@[expose]` opaque), the same six shards were accepted in about ten minutes each, the process under 6 GiB
@@ -202,7 +202,7 @@ in which view:
 
 Regenerate the profile with both (the project clone, the toolchain and Mathlib's files stay; only `gate/` is
 rewritten), leaving out the two advisory kernels that cannot finish at this size (lean4lean ran 17 h without
-finishing in job 16788; the solo `leanchecker-paranoid --fresh` ran out of memory at 1.12 TB in 14608):
+finishing in job 16788; the solo `leanchecker-paranoid --fresh` ran out of memory at 1.1 TiB in 14608):
 
 ```bash
 cd ~/QED_LEAF
