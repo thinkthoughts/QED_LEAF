@@ -1,4 +1,4 @@
-# QED_LEAF
+
 
 <img src="docs/logo.png" alt="QED_LEAF" width="316">
 
