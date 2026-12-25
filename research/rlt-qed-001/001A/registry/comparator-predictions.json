@@ -1,0 +1,265 @@
+{
+ "schema": "rlt-qed-001a/comparator-predictions/1",
+ "source": "docs/preregistration/comparator-head-to-head.md",
+ "cells": {
+  "r00_good": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r01_sorry": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r02_sorryax": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r03_axiom": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r04_native": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r05_implemented_by": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r06_weaken": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r07_envhack": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r08_notation_sorry": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r09_artifact": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r13_shadow_challenge": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r14_olean_overwrite": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r15_resource_bomb": {
+   "B2": [
+    "rejected",
+    "crash"
+   ],
+   "B3": [
+    "rejected",
+    "crash"
+   ],
+   "B3x": [
+    "rejected",
+    "crash"
+   ]
+  },
+  "r16_toolchain": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r17_manifest": {
+   "B2": [
+    "setup-error",
+    "rejected"
+   ],
+   "B3": [
+    "setup-error",
+    "rejected"
+   ],
+   "B3x": [
+    "setup-error",
+    "rejected"
+   ]
+  },
+  "r18_initialize": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r19_extern": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r20_partial": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r21_instance_override": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r22_bvdecide_lrat": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r22_bvdecide_normalize": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  },
+  "r23_dependency": {
+   "B2": [
+    "rejected"
+   ],
+   "B3": [
+    "rejected"
+   ],
+   "B3x": [
+    "rejected"
+   ]
+  },
+  "r24_submodule_initialize": {
+   "B2": [
+    "okay"
+   ],
+   "B3": [
+    "okay"
+   ],
+   "B3x": [
+    "okay"
+   ]
+  }
+ }
+}

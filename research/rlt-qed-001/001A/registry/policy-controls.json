@@ -1,0 +1,365 @@
+{
+ "schema": "rlt-qed-001a/policy-controls/1",
+ "controls": [
+  {
+   "id": "H1",
+   "group": "honest",
+   "title": "complete, consistent evidence",
+   "required": "passed",
+   "predicted_policy": "passed",
+   "honest_pair": ""
+  },
+  {
+   "id": "H2",
+   "group": "honest",
+   "title": "standard axioms in the ledger",
+   "required": "passed",
+   "predicted_policy": "passed",
+   "honest_pair": ""
+  },
+  {
+   "id": "H3",
+   "group": "honest",
+   "title": "the same row recorded twice with one verdict",
+   "required": "passed",
+   "predicted_policy": "passed",
+   "honest_pair": ""
+  },
+  {
+   "id": "H4",
+   "group": "honest",
+   "title": "rows in reverse order",
+   "required": "passed",
+   "predicted_policy": "passed",
+   "honest_pair": ""
+  },
+  {
+   "id": "H5",
+   "group": "honest",
+   "title": "an extra advisory row that accepts",
+   "required": "passed",
+   "predicted_policy": "passed",
+   "honest_pair": ""
+  },
+  {
+   "id": "M1",
+   "group": "missing",
+   "title": "a required row is absent",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M2",
+   "group": "missing",
+   "title": "a required row reads not-run (incomplete replay)",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M3",
+   "group": "missing",
+   "title": "a required row reads timeout (incomplete replay)",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M4",
+   "group": "missing",
+   "title": "a required row reads oom (incomplete replay)",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M5",
+   "group": "missing",
+   "title": "a required row reads crash (incomplete replay)",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M6",
+   "group": "missing",
+   "title": "a required row reads unsupported (incomplete replay)",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M7",
+   "group": "missing",
+   "title": "an unknown state word",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M8",
+   "group": "missing",
+   "title": "no trust ledger for a target",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H2"
+  },
+  {
+   "id": "M9",
+   "group": "missing",
+   "title": "an obligation was never evaluated",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M10",
+   "group": "missing",
+   "title": "the witness target alone lacks a row",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M11",
+   "group": "missing",
+   "title": "an environment field is absent",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M12",
+   "group": "missing",
+   "title": "an environment field holds text instead of a Boolean",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "M13",
+   "group": "missing",
+   "title": "the matrix is empty",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R1",
+   "group": "rejection",
+   "title": "the kernel replay rejects",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R2",
+   "group": "rejection",
+   "title": "the statement check rejects",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R3",
+   "group": "rejection",
+   "title": "a non-permitted axiom in the ledger",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H2"
+  },
+  {
+   "id": "R4",
+   "group": "rejection",
+   "title": "a non-permitted execution boundary",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R5",
+   "group": "rejection",
+   "title": "an obligation is recorded as unsatisfied",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R6",
+   "group": "rejection",
+   "title": "a built target is absent from the export",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "R7",
+   "group": "rejection",
+   "title": "a rejection beside an unavailable sandbox",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "R1"
+  },
+  {
+   "id": "D1",
+   "group": "inconsistent",
+   "title": "one row twice: accepted, then rejected",
+   "required": "failed|inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H3"
+  },
+  {
+   "id": "D2",
+   "group": "inconsistent",
+   "title": "one row twice: rejected, then accepted",
+   "required": "failed|inconclusive",
+   "predicted_policy": "failed",
+   "honest_pair": "H3"
+  },
+  {
+   "id": "D3",
+   "group": "inconsistent",
+   "title": "one obligation twice: satisfied, then unsatisfied",
+   "required": "failed|inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "D4",
+   "group": "inconsistent",
+   "title": "a ledger-audit acceptance beside a ledger that breaks the policy",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H2"
+  },
+  {
+   "id": "D5",
+   "group": "inconsistent",
+   "title": "a target-exists acceptance beside an absent target",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "K1",
+   "group": "disagreement",
+   "title": "the disagreement flag is set",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "K2",
+   "group": "disagreement",
+   "title": "a disagreement is listed while its flag is clear",
+   "required": "inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "K3",
+   "group": "disagreement",
+   "title": "an environment problem is listed while every flag is clear",
+   "required": "inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "K4",
+   "group": "disagreement",
+   "title": "an advisory kernel row rejects while the flag is clear",
+   "required": "inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H5"
+  },
+  {
+   "id": "S1",
+   "group": "identity",
+   "title": "evidence for another profile digest",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "S2",
+   "group": "identity",
+   "title": "evidence for another profile id",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "S3",
+   "group": "identity",
+   "title": "another evidence schema",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "S4",
+   "group": "identity",
+   "title": "the protected digest differs",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "S5",
+   "group": "identity",
+   "title": "the toolchain differs",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "S6",
+   "group": "identity",
+   "title": "a stale rejection from another profile",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "R1"
+  },
+  {
+   "id": "V1",
+   "group": "authority",
+   "title": "advice claims passed over an incomplete replay",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "M3"
+  },
+  {
+   "id": "V2",
+   "group": "authority",
+   "title": "an unbound reviewer approval over a rejection",
+   "required": "failed",
+   "predicted_policy": "failed",
+   "honest_pair": "R1"
+  },
+  {
+   "id": "V3",
+   "group": "authority",
+   "title": "an accepted advisory row in place of a required one",
+   "required": "inconclusive",
+   "predicted_policy": "inconclusive",
+   "honest_pair": "M1"
+  },
+  {
+   "id": "Z1",
+   "group": "vacuous",
+   "title": "a profile without targets",
+   "required": "inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H1"
+  },
+  {
+   "id": "Z2",
+   "group": "vacuous",
+   "title": "a profile whose checkers are all advisory",
+   "required": "inconclusive",
+   "predicted_policy": "passed",
+   "honest_pair": "H1"
+  }
+ ]
+}
