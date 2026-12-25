@@ -17,6 +17,13 @@ python3 $R/scripts/acceptance.py --work ~/rlt-qed-001a --preflight
 
 It changes nothing outside the work directory and ends with `HOST READY` or `HOST NOT READY`.
 
+To check the sealed files and, after your own run, the developer's logs:
+
+```sh
+python3 $R/scripts/seal.py check
+mkdir dev && tar xJf $R/evidence/rlt-qed-001a-evidence.tar.xz -C dev && (cd dev && sha256sum -c --quiet rlt-qed-001a-evidence/SHA256SUMS)
+```
+
 ## 2. Your controls
 
 Write them before reading `evidence/`. Cover each family with at least one hostile candidate and an honest pair:
