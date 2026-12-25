@@ -1,0 +1,5 @@
+build=0
+audit_all=0
+audit_upstream=0
+registry_check=0
+leanchecker_fresh=0

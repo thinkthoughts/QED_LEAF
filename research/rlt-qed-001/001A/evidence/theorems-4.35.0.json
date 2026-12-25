@@ -1,0 +1,133 @@
+{
+ "count": 20,
+ "names_match": true,
+ "extra": [],
+ "missing": [],
+ "axioms_permitted": true,
+ "axioms": {
+  "not_passed_of_incomplete": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_statement_match_ok": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "not_passed_of_malformed_export": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "decide_passed_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "failed_environment": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_environment": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "not_passed_of_bad_toolchain": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_obligations": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_no_disagreement": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_conditions": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "patternMatches_scoped": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "not_passed_of_no_sandbox": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_all_required_accepted": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_ledgers_permitted": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "not_passed_of_non_accepted": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_profile_matches": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_targets_present": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "decide_failed_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "passed_axioms_named_or_scoped": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "not_passed_of_disagreement": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ]
+ },
+ "upstream_audit_file_names": [
+  "decide_passed_iff",
+  "failed_environment",
+  "not_passed_of_disagreement",
+  "not_passed_of_incomplete",
+  "passed_all_required_accepted",
+  "passed_axioms_named_or_scoped",
+  "passed_environment",
+  "passed_ledgers_permitted",
+  "passed_obligations",
+  "passed_statement_match_ok",
+  "passed_targets_present",
+  "patternMatches_scoped"
+ ],
+ "upstream_audit_file_omits": [
+  "decide_failed_iff",
+  "not_passed_of_bad_toolchain",
+  "not_passed_of_malformed_export",
+  "not_passed_of_no_sandbox",
+  "not_passed_of_non_accepted",
+  "passed_conditions",
+  "passed_no_disagreement",
+  "passed_profile_matches"
+ ]
+}

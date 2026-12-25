@@ -1,0 +1,10 @@
+build=0
+audit_all=0
+audit_upstream=0
+registry_check=0
+leanchecker_fresh=0
+export=0
+con_leche=0
+con_ron=0
+nanoda=0
+lean4lean=0

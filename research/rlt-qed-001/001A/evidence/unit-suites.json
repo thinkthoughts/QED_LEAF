@@ -1,0 +1,34 @@
+{
+ "4.33.1": {
+  "ran": 268,
+  "result": "OK (skipped=9)",
+  "skips": [
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "a second toolchain (4.34.0) must be installed",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)"
+  ]
+ },
+ "4.35.0": {
+  "ran": 268,
+  "result": "OK (skipped=11)",
+  "skips": [
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "Windows job objects",
+   "a second toolchain (4.34.0) must be installed",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)",
+   "needs Lean 4.37.0-rc1 through elan (QEDLEAF_LIVE=0 skips)",
+   "pinned Lean (leanprover/lean4:v4.33.1) not on PATH; pilot NOT exercised",
+   "pinned Lean (leanprover/lean4:v4.33.1) not on PATH; pilot NOT exercised"
+  ]
+ }
+}

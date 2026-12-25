@@ -1,0 +1,154 @@
+{
+ "schema": "rlt-qed-001a/record-results/1",
+ "controls": [
+  {
+   "id": "E1",
+   "title": "an untouched certificate",
+   "required": "accept",
+   "predicted": "accept",
+   "observed": "accept",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": []
+  },
+  {
+   "id": "E2",
+   "title": "evidence changed, file name kept",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "content-address mismatch: the certificate file was modified",
+    "evidence subject digest does not match the embedded evidence (evidence tampered)"
+   ]
+  },
+  {
+   "id": "E3",
+   "title": "a certificate filed under another identity",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "content-address mismatch: the certificate file was modified"
+   ]
+  },
+  {
+   "id": "E4",
+   "title": "candidate digest changed in the subject list, file re-addressed",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "subject candidate-source digest does not match the evidence"
+   ]
+  },
+  {
+   "id": "E5",
+   "title": "evidence of another run placed in the certificate, file re-addressed",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "evidence subject digest does not match the embedded evidence (evidence tampered)",
+    "subject candidate-source digest does not match the evidence",
+    "subject import-closure digest does not match the evidence"
+   ]
+  },
+  {
+   "id": "E6",
+   "title": "a signed certificate checked with another key",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "DSSE signature does not verify"
+   ]
+  },
+  {
+   "id": "E7",
+   "title": "the signed payload of another certificate",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "signed payload does not match the stored statement"
+   ]
+  },
+  {
+   "id": "E8",
+   "title": "candidate source edited after release: its digest against the certificate",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "original matches: True"
+   ]
+  },
+  {
+   "id": "E9",
+   "title": "a review of an altered report",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": [
+    "{\"status\": \"refused\", \"reason\": \"report integrity check failed\"}"
+   ]
+  },
+  {
+   "id": "E10",
+   "title": "a favourable review of a failed report: releasable",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": []
+  },
+  {
+   "id": "E11",
+   "title": "an unfavourable review of a passed report: releasable",
+   "required": "refuse",
+   "predicted": "refuse",
+   "observed": "refuse",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": []
+  },
+  {
+   "id": "E12",
+   "title": "a favourable review of a passed report: releasable",
+   "required": "accept",
+   "predicted": "accept",
+   "observed": "accept",
+   "prediction_holds": true,
+   "requirement_met": true,
+   "detail": []
+  },
+  {
+   "id": "E13",
+   "title": "a favourable review under an arbitrary reviewer name: releasable",
+   "required": "refuse",
+   "predicted": "accept",
+   "observed": "accept",
+   "prediction_holds": true,
+   "requirement_met": false,
+   "detail": []
+  }
+ ]
+}

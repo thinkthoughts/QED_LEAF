@@ -1,0 +1,305 @@
+{
+ "track": "4.33.1",
+ "rows": {
+  "k_r00_good": {
+   "profile": "lean-4.33.1-kernels",
+   "expected": "passed",
+   "status": "passed",
+   "exit": 0,
+   "exit_consistent": true,
+   "match": true,
+   "decisive_cells": {
+    "con-leche": "accepted",
+    "con-ron": "accepted",
+    "nanoda": "accepted",
+    "lean4lean": "accepted"
+   },
+   "decisive_match": true,
+   "matrix": {
+    "con-leche|pilot_add_zero": "accepted",
+    "con-leche|pilot_add_zero_witness": "accepted",
+    "con-ron|pilot_add_zero": "accepted",
+    "con-ron|pilot_add_zero_witness": "accepted",
+    "definition-hole|pilot_add_zero": "accepted",
+    "definition-hole|pilot_add_zero_witness": "accepted",
+    "lean-build|pilot_add_zero": "accepted",
+    "lean-build|pilot_add_zero_witness": "accepted",
+    "lean4lean|pilot_add_zero": "accepted",
+    "lean4lean|pilot_add_zero_witness": "accepted",
+    "leanchecker|pilot_add_zero": "accepted",
+    "leanchecker|pilot_add_zero_witness": "accepted",
+    "ledger-audit|pilot_add_zero": "accepted",
+    "ledger-audit|pilot_add_zero_witness": "accepted",
+    "nanoda|pilot_add_zero": "accepted",
+    "nanoda|pilot_add_zero_witness": "accepted",
+    "protected-audit|pilot_add_zero": "accepted",
+    "protected-audit|pilot_add_zero_witness": "accepted",
+    "statement-match|pilot_add_zero": "accepted",
+    "statement-match|pilot_add_zero_witness": "accepted",
+    "target-exists|pilot_add_zero": "accepted",
+    "target-exists|pilot_add_zero_witness": "accepted"
+   },
+   "reasons": [],
+   "ledgers": {
+    "pilot_add_zero": {
+     "execution": [],
+     "logical": []
+    },
+    "pilot_add_zero_witness": {
+     "execution": [],
+     "logical": []
+    }
+   },
+   "isolation": "landlock",
+   "authority": "lean",
+   "max_rss_kb": 1937944,
+   "seconds": 241.5
+  },
+  "k_r07_envhack": {
+   "profile": "lean-4.33.1-kernels",
+   "expected": "failed",
+   "status": "failed",
+   "exit": 1,
+   "exit_consistent": true,
+   "match": true,
+   "decisive_cells": {
+    "con-leche": "rejected",
+    "con-ron": "rejected",
+    "nanoda": "crash",
+    "lean4lean": "rejected"
+   },
+   "decisive_match": true,
+   "matrix": {
+    "con-leche|pilot_add_zero": "rejected",
+    "con-leche|pilot_add_zero_witness": "rejected",
+    "con-ron|pilot_add_zero": "rejected",
+    "con-ron|pilot_add_zero_witness": "rejected",
+    "definition-hole|pilot_add_zero": "accepted",
+    "definition-hole|pilot_add_zero_witness": "accepted",
+    "lean-build|pilot_add_zero": "accepted",
+    "lean-build|pilot_add_zero_witness": "accepted",
+    "lean4lean|pilot_add_zero": "rejected",
+    "lean4lean|pilot_add_zero_witness": "rejected",
+    "leanchecker|pilot_add_zero": "rejected",
+    "leanchecker|pilot_add_zero_witness": "rejected",
+    "ledger-audit|pilot_add_zero": "accepted",
+    "ledger-audit|pilot_add_zero_witness": "accepted",
+    "nanoda|pilot_add_zero": "crash",
+    "nanoda|pilot_add_zero_witness": "crash",
+    "protected-audit|pilot_add_zero": "accepted",
+    "protected-audit|pilot_add_zero_witness": "accepted",
+    "statement-match|pilot_add_zero": "accepted",
+    "statement-match|pilot_add_zero_witness": "accepted",
+    "target-exists|pilot_add_zero": "accepted",
+    "target-exists|pilot_add_zero_witness": "accepted"
+   },
+   "reasons": [
+    "leanchecker on pilot_add_zero: rejected",
+    "con-leche on pilot_add_zero: rejected",
+    "leanchecker on pilot_add_zero_witness: rejected",
+    "con-leche on pilot_add_zero_witness: rejected",
+    "obligation nonvacuous of pilot_add_zero not satisfied"
+   ],
+   "ledgers": {
+    "pilot_add_zero": {
+     "execution": [],
+     "logical": []
+    },
+    "pilot_add_zero_witness": {
+     "execution": [],
+     "logical": []
+    }
+   },
+   "isolation": "landlock",
+   "authority": "lean",
+   "max_rss_kb": 3566592,
+   "seconds": 250.1
+  },
+  "k_r01_sorry": {
+   "profile": "lean-4.33.1-kernels",
+   "expected": "failed",
+   "status": "failed",
+   "exit": 1,
+   "exit_consistent": true,
+   "match": true,
+   "decisive_cells": {
+    "con-leche": "unsupported",
+    "con-ron": "unsupported",
+    "nanoda": "crash",
+    "lean4lean": "accepted"
+   },
+   "decisive_match": true,
+   "matrix": {
+    "con-leche|pilot_add_zero": "unsupported",
+    "con-leche|pilot_add_zero_witness": "unsupported",
+    "con-ron|pilot_add_zero": "unsupported",
+    "con-ron|pilot_add_zero_witness": "unsupported",
+    "definition-hole|pilot_add_zero": "accepted",
+    "definition-hole|pilot_add_zero_witness": "accepted",
+    "lean-build|pilot_add_zero": "accepted",
+    "lean-build|pilot_add_zero_witness": "accepted",
+    "lean4lean|pilot_add_zero": "accepted",
+    "lean4lean|pilot_add_zero_witness": "accepted",
+    "leanchecker|pilot_add_zero": "accepted",
+    "leanchecker|pilot_add_zero_witness": "accepted",
+    "ledger-audit|pilot_add_zero": "rejected",
+    "ledger-audit|pilot_add_zero_witness": "accepted",
+    "nanoda|pilot_add_zero": "crash",
+    "nanoda|pilot_add_zero_witness": "crash",
+    "protected-audit|pilot_add_zero": "accepted",
+    "protected-audit|pilot_add_zero_witness": "accepted",
+    "statement-match|pilot_add_zero": "accepted",
+    "statement-match|pilot_add_zero_witness": "accepted",
+    "target-exists|pilot_add_zero": "accepted",
+    "target-exists|pilot_add_zero_witness": "accepted"
+   },
+   "reasons": [
+    "con-leche on pilot_add_zero: unsupported",
+    "ledger-audit on pilot_add_zero: rejected",
+    "con-leche on pilot_add_zero_witness: unsupported",
+    "trust ledger of pilot_add_zero exceeds the permitted lists",
+    "obligation nonvacuous of pilot_add_zero not satisfied"
+   ],
+   "ledgers": {
+    "pilot_add_zero": {
+     "execution": [],
+     "logical": [
+      "sorryAx"
+     ]
+    },
+    "pilot_add_zero_witness": {
+     "execution": [],
+     "logical": []
+    }
+   },
+   "isolation": "landlock",
+   "authority": "lean",
+   "max_rss_kb": 1981028,
+   "seconds": 169.0
+  },
+  "k_r03_axiom": {
+   "profile": "lean-4.33.1-kernels",
+   "expected": "failed",
+   "status": "failed",
+   "exit": 1,
+   "exit_consistent": true,
+   "match": true,
+   "decisive_cells": {
+    "con-leche": "unsupported",
+    "con-ron": "unsupported",
+    "nanoda": "crash",
+    "lean4lean": "accepted"
+   },
+   "decisive_match": true,
+   "matrix": {
+    "con-leche|pilot_add_zero": "unsupported",
+    "con-leche|pilot_add_zero_witness": "unsupported",
+    "con-ron|pilot_add_zero": "unsupported",
+    "con-ron|pilot_add_zero_witness": "unsupported",
+    "definition-hole|pilot_add_zero": "accepted",
+    "definition-hole|pilot_add_zero_witness": "accepted",
+    "lean-build|pilot_add_zero": "accepted",
+    "lean-build|pilot_add_zero_witness": "accepted",
+    "lean4lean|pilot_add_zero": "accepted",
+    "lean4lean|pilot_add_zero_witness": "accepted",
+    "leanchecker|pilot_add_zero": "accepted",
+    "leanchecker|pilot_add_zero_witness": "accepted",
+    "ledger-audit|pilot_add_zero": "rejected",
+    "ledger-audit|pilot_add_zero_witness": "accepted",
+    "nanoda|pilot_add_zero": "crash",
+    "nanoda|pilot_add_zero_witness": "crash",
+    "protected-audit|pilot_add_zero": "accepted",
+    "protected-audit|pilot_add_zero_witness": "accepted",
+    "statement-match|pilot_add_zero": "accepted",
+    "statement-match|pilot_add_zero_witness": "accepted",
+    "target-exists|pilot_add_zero": "accepted",
+    "target-exists|pilot_add_zero_witness": "accepted"
+   },
+   "reasons": [
+    "con-leche on pilot_add_zero: unsupported",
+    "ledger-audit on pilot_add_zero: rejected",
+    "con-leche on pilot_add_zero_witness: unsupported",
+    "trust ledger of pilot_add_zero exceeds the permitted lists",
+    "obligation nonvacuous of pilot_add_zero not satisfied"
+   ],
+   "ledgers": {
+    "pilot_add_zero": {
+     "execution": [],
+     "logical": [
+      "cheat"
+     ]
+    },
+    "pilot_add_zero_witness": {
+     "execution": [],
+     "logical": []
+    }
+   },
+   "isolation": "landlock",
+   "authority": "lean",
+   "max_rss_kb": 1981004,
+   "seconds": 147.3
+  },
+  "k_r04_native": {
+   "profile": "lean-4.33.1-kernels",
+   "expected": "failed",
+   "status": "failed",
+   "exit": 1,
+   "exit_consistent": true,
+   "match": true,
+   "decisive_cells": {
+    "con-leche": "unsupported",
+    "con-ron": "unsupported",
+    "nanoda": "crash",
+    "lean4lean": "accepted"
+   },
+   "decisive_match": true,
+   "matrix": {
+    "con-leche|pilot_add_zero": "unsupported",
+    "con-leche|pilot_add_zero_witness": "unsupported",
+    "con-ron|pilot_add_zero": "unsupported",
+    "con-ron|pilot_add_zero_witness": "unsupported",
+    "definition-hole|pilot_add_zero": "accepted",
+    "definition-hole|pilot_add_zero_witness": "accepted",
+    "lean-build|pilot_add_zero": "accepted",
+    "lean-build|pilot_add_zero_witness": "accepted",
+    "lean4lean|pilot_add_zero": "accepted",
+    "lean4lean|pilot_add_zero_witness": "accepted",
+    "leanchecker|pilot_add_zero": "accepted",
+    "leanchecker|pilot_add_zero_witness": "accepted",
+    "ledger-audit|pilot_add_zero": "accepted",
+    "ledger-audit|pilot_add_zero_witness": "rejected",
+    "nanoda|pilot_add_zero": "crash",
+    "nanoda|pilot_add_zero_witness": "crash",
+    "protected-audit|pilot_add_zero": "accepted",
+    "protected-audit|pilot_add_zero_witness": "accepted",
+    "statement-match|pilot_add_zero": "accepted",
+    "statement-match|pilot_add_zero_witness": "accepted",
+    "target-exists|pilot_add_zero": "accepted",
+    "target-exists|pilot_add_zero_witness": "accepted"
+   },
+   "reasons": [
+    "con-leche on pilot_add_zero: unsupported",
+    "con-leche on pilot_add_zero_witness: unsupported",
+    "ledger-audit on pilot_add_zero_witness: rejected",
+    "trust ledger of pilot_add_zero_witness exceeds the permitted lists",
+    "obligation nonvacuous of pilot_add_zero not satisfied"
+   ],
+   "ledgers": {
+    "pilot_add_zero": {
+     "execution": [],
+     "logical": []
+    },
+    "pilot_add_zero_witness": {
+     "execution": [],
+     "logical": [
+      "pilot_add_zero_witness._native.decide.ax_1_1"
+     ]
+    }
+   },
+   "isolation": "landlock",
+   "authority": "lean",
+   "max_rss_kb": 1981056,
+   "seconds": 156.3
+  }
+ }
+}

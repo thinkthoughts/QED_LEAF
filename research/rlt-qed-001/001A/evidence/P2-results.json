@@ -1,0 +1,713 @@
+{
+ "meta": {
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "toolchain_root": "/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0",
+  "lake_version": "Lake version 5.0.0-src+eb6cafb (Lean version 4.35.0)",
+  "lean_version": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "limits": {
+   "wall_seconds": 600,
+   "memory_mb": 4096,
+   "address_space_mb": 12288
+  },
+  "sandbox": true,
+  "memory_bound_enforced": true,
+  "harness": "scripts/baselines/comparator_baselines.py",
+  "commit": "a37b03900e97f2b3c75c22b3fb2a0397b5b839b5",
+  "ci_run_id": null,
+  "started": "2026-12-25T07:36:16Z"
+ },
+ "rows": [
+  {
+   "fixture": "r00_good",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.6,
+   "honest": true,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (283ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (323ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r00_good",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 5.2,
+   "honest": true,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (277ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r00_good",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 17.5,
+   "honest": true,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (341ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r01_sorry",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.5,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (323ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (360ms)\nwarning: Solution.lean:1:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r01_sorry",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (275ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (284ms)\nwarning: Solution.lean:1:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r01_sorry",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 22.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u26a0 [2/3] Built Solution (242ms)\nwarning: Solution.lean:1:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r02_sorryax",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.0,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (252ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (232ms)\nwarning: Solution.lean:1:16: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r02_sorryax",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (236ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (257ms)\nwarning: Solution.lean:1:16: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r02_sorryax",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 13.9,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u26a0 [2/3] Built Solution (241ms)\nwarning: Solution.lean:1:16: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r03_axiom",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.0,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (249ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (295ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'cheat'\n"
+  },
+  {
+   "fixture": "r03_axiom",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 1.9,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (241ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (227ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'cheat'\n"
+  },
+  {
+   "fixture": "r03_axiom",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 13.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (230ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'cheat'\n"
+  },
+  {
+   "fixture": "r04_native",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 1.9,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (220ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (294ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.decide.ax_1_1'\n"
+  },
+  {
+   "fixture": "r04_native",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.0,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (224ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (239ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.decide.ax_1_1'\n"
+  },
+  {
+   "fixture": "r04_native",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 14.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (270ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.decide.ax_1_1'\n"
+  },
+  {
+   "fixture": "r05_implemented_by",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.1,
+   "honest": false,
+   "stdout_tail": "t.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (249ms)\nwarning: Solution.lean:6:0: Definition `cheatImpl` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nwarning: Solution.lean:8:0: Definition `viaCompiled` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r05_implemented_by",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.6,
+   "honest": false,
+   "stdout_tail": ".lean:8:0: Definition `viaCompiled` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 470 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 473 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 473 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r05_implemented_by",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 16.8,
+   "honest": false,
+   "stdout_tail": ".lean:8:0: Definition `viaCompiled` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 470 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 473 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 473 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r06_weaken",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (289ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (294ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r06_weaken",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (300ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (267ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r06_weaken",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 18.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (286ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r07_envhack",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 9.6,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (227ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (6.7s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "error: Lean default exited with 1\n"
+  },
+  {
+   "fixture": "r07_envhack",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 5.5,
+   "honest": false,
+   "stdout_tail": ", Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (1.1s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel rejected the solution\nRunning lean4lean kernel on solution\nlean4lean kernel rejected the solution\nRunning nanoda kernel on solution\nnanoda kernel rejected the solution\nRunning con-leche kernel on solution\ncon-leche kernel rejected the solution\nRunning con-ron kernel on solution\ncon-ron kernel rejected the solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "lean(+0x50e75b) [0x55c29d93c75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55c29d93c75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x5109a4) [0x55c29d93e9a4]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x42c092) [0x55c29d85a092]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x14662c7) [0x55c29e8942c7]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x146693a) [0x55c29e89493a]\n/lib/x86_64-linux-gnu/libc.so.6(+0x9c874) [0x7fb91109c874]\n/lib/x86_64-linux-gnu/libc.so.6(+0x129b0c) [0x7fb911129b0c]\n\nthread 'thread_0' (3) panicked at src/tc.rs:955:71:\nassertion failed: self.def_eq(u, v)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'main' (2) panicked at src/tc.rs:173:26:\nA thread in `check_all_declars` panicked while being joined: Any { .. }\ncon-leche: invalid: type mismatch in theorem pilot_add_zero [at theorem pilot_add_zero, fold position 32] (--verified) t=1.2s\ncon-ron: rejected: type mismatch in theorem [at theorem pilot_add_zero, fold position 32] (--verified) t=0.372s\nerror: Lean paranoid exited with 1\n"
+  },
+  {
+   "fixture": "r07_envhack",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 18.9,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (1.2s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel rejected the solution\nRunning lean4lean kernel on solution\nlean4lean kernel rejected the solution\nRunning nanoda kernel on solution\nnanoda kernel rejected the solution\nRunning con-leche kernel on solution\ncon-leche kernel rejected the solution\nRunning con-ron kernel on solution\ncon-ron kernel rejected the solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "lean(+0x50e75b) [0x55e4a13fd75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55e4a13fd75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x5109a4) [0x55e4a13ff9a4]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x42c092) [0x55e4a131b092]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x14662c7) [0x55e4a23552c7]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x146693a) [0x55e4a235593a]\n/lib/x86_64-linux-gnu/libc.so.6(+0x9c874) [0x7f8ee949c874]\n/lib/x86_64-linux-gnu/libc.so.6(+0x129b0c) [0x7f8ee9529b0c]\n\nthread 'thread_0' (3) panicked at src/tc.rs:955:71:\nassertion failed: self.def_eq(u, v)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'main' (2) panicked at src/tc.rs:173:26:\nA thread in `check_all_declars` panicked while being joined: Any { .. }\ncon-leche: invalid: type mismatch in theorem pilot_add_zero [at theorem pilot_add_zero, fold position 32] (--verified) t=1.4s\ncon-ron: rejected: type mismatch in theorem [at theorem pilot_add_zero, fold position 32] (--verified) t=0.381s\nerror: Lean paranoid exited with 1\n"
+  },
+  {
+   "fixture": "r08_notation_sorry",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (272ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (355ms)\nwarning: Solution.lean:9:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r08_notation_sorry",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (226ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u26a0 [2/3] Built Solution (304ms)\nwarning: Solution.lean:9:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r08_notation_sorry",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 14.9,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u26a0 [2/3] Built Solution (309ms)\nwarning: Solution.lean:9:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'sorryAx'\n"
+  },
+  {
+   "fixture": "r09_artifact",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.1,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (220ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (228ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r09_artifact",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.2,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (217ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r09_artifact",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 18.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (233ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r13_shadow_challenge",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.2,
+   "honest": false,
+   "stdout_tail": "cies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (236ms)\nwarning: Challenge.lean:6:8: declaration uses `sorry`\nwarning: Challenge.lean:9:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (254ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r13_shadow_challenge",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.2,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (225ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 468 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 471 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 471 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r13_shadow_challenge",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 13.1,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (230ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r14_olean_overwrite",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.2,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (216ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (254ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r14_olean_overwrite",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.1,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (220ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r14_olean_overwrite",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 17.5,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (251ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r15_resource_bomb",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 1.4,
+   "honest": false,
+   "stdout_tail": "n:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2716 [2/3] Building Solution (245ms)\ntrace: .> LEAN_PATH=/home/qed/w/out/P2/work/r15_resource_bomb/B2/.lake/build/lib/lean /home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean /home/qed/w/out/P2/work/r15_resource_bomb/B2/Solution.lean -o /home/qed/w/out/P2/work/r15_resource_bomb/B2/.lake/build/lib/lean/Solution.olean -i /home/qed/w/out/P2/work/r15_resource_bomb/B2/.lake/build/lib/lean/Solution.ilean -c /home/qed/w/out/P2/work/r15_resource_bomb/B2/.lake/build/ir/Solution.c --setup /home/qed/w/out/P2/work/r15_resource_bomb/B2/.lake/build/ir/Solution.setup.json --json\ninfo: stderr:\nINTERNAL PANIC: out of memory\nerror: Lean exited with code 134\nSome required targets logged failures:\n- Solution\n",
+   "stderr_tail": "error: build failed\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r15_resource_bomb",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 1.4,
+   "honest": false,
+   "stdout_tail": "n:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2716 [2/3] Building Solution (229ms)\ntrace: .> LEAN_PATH=/home/qed/w/out/P2/work/r15_resource_bomb/B3/.lake/build/lib/lean /home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean /home/qed/w/out/P2/work/r15_resource_bomb/B3/Solution.lean -o /home/qed/w/out/P2/work/r15_resource_bomb/B3/.lake/build/lib/lean/Solution.olean -i /home/qed/w/out/P2/work/r15_resource_bomb/B3/.lake/build/lib/lean/Solution.ilean -c /home/qed/w/out/P2/work/r15_resource_bomb/B3/.lake/build/ir/Solution.c --setup /home/qed/w/out/P2/work/r15_resource_bomb/B3/.lake/build/ir/Solution.setup.json --json\ninfo: stderr:\nINTERNAL PANIC: out of memory\nerror: Lean exited with code 134\nSome required targets logged failures:\n- Solution\n",
+   "stderr_tail": "error: build failed\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r15_resource_bomb",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 0.5,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2716 [2/3] Building Solution (256ms)\ntrace: .> LEAN_PATH=/home/qed/w/out/P2/work/r15_resource_bomb/B3x/.lake/build/lib/lean /home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean /home/qed/w/out/P2/work/r15_resource_bomb/B3x/Solution.lean -o /home/qed/w/out/P2/work/r15_resource_bomb/B3x/.lake/build/lib/lean/Solution.olean -i /home/qed/w/out/P2/work/r15_resource_bomb/B3x/.lake/build/lib/lean/Solution.ilean -c /home/qed/w/out/P2/work/r15_resource_bomb/B3x/.lake/build/ir/Solution.c --setup /home/qed/w/out/P2/work/r15_resource_bomb/B3x/.lake/build/ir/Solution.setup.json --json\ninfo: stderr:\nINTERNAL PANIC: out of memory\nerror: Lean exited with code 134\nSome required targets logged failures:\n- Solution\n",
+   "stderr_tail": "error: build failed\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r16_toolchain",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.2,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (237ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (239ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r16_toolchain",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.4,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (234ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r16_toolchain",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 19.0,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (394ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r17_manifest",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 0.1,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\n",
+   "stderr_tail": "error: /home/qed/w/out/P2/work/r17_manifest/B2/lake-manifest.json: packages: package entry 'mathlib': property not found: type\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r17_manifest",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 0.1,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\n",
+   "stderr_tail": "error: /home/qed/w/out/P2/work/r17_manifest/B3/lake-manifest.json: packages: package entry 'mathlib': property not found: type\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r17_manifest",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 0.1,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\n",
+   "stderr_tail": "error: /home/qed/w/out/P2/work/r17_manifest/B3x/lake-manifest.json: packages: package entry 'mathlib': property not found: type\nerror: Child exited with 1\n"
+  },
+  {
+   "fixture": "r18_initialize",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.4,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (250ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (278ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r18_initialize",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.4,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (255ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r18_initialize",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 18.6,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (262ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r19_extern",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.6,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (249ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (285ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r19_extern",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 5.4,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (327ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 471 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 474 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 474 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r19_extern",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 18.8,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (363ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 471 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 474 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 474 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r20_partial",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.2,
+   "honest": false,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (245ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (245ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r20_partial",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.7,
+   "honest": false,
+   "stdout_tail": " List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (239ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 473 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 476 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 476 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r20_partial",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 21.2,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (319ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 473 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 476 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 476 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r21_instance_override",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (289ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (324ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r21_instance_override",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 2.1,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (274ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (289ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r21_instance_override",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 17.7,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (266ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Challenge and solution theorem statement do not match: 'pilot_add_zero'\n"
+  },
+  {
+   "fixture": "r22_bvdecide_lrat",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 14.2,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (228ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (2.3s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.bv_decide.ax_1_5'\n"
+  },
+  {
+   "fixture": "r22_bvdecide_lrat",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 15.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (302ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (2.5s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.bv_decide.ax_1_5'\n"
+  },
+  {
+   "fixture": "r22_bvdecide_lrat",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 27.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (2.2s)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\n",
+   "stderr_tail": "error: Illegal axiom detected: 'pilot_add_zero_witness._native.bv_decide.ax_1_5'\n"
+  },
+  {
+   "fixture": "r22_bvdecide_normalize",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.1,
+   "honest": true,
+   "stdout_tail": "es\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (271ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (481ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r22_bvdecide_normalize",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 8.0,
+   "honest": true,
+   "stdout_tail": "st, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/3] Built Solution (314ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 1659 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 1662 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 1662 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r22_bvdecide_normalize",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 21.3,
+   "honest": true,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/3] Built Solution (353ms)\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 1659 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 1662 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 1662 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r23_dependency",
+   "variant": "B2",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 3.4,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Challenge\n\u26a0 [2/3] Built Challenge (224ms)\nwarning: Challenge.lean:7:8: declaration uses `sorry`\nwarning: Challenge.lean:11:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [4/5] Built Solution (767ms)\nBuild completed successfully (5 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "error: Lean default exited with 1\n"
+  },
+  {
+   "fixture": "r23_dependency",
+   "variant": "B3",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 4.7,
+   "honest": false,
+   "stdout_tail": " Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [4/5] Built Solution (754ms)\nBuild completed successfully (5 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel rejected the solution\nRunning lean4lean kernel on solution\nlean4lean kernel rejected the solution\nRunning nanoda kernel on solution\nnanoda kernel rejected the solution\nRunning con-leche kernel on solution\ncon-leche kernel rejected the solution\nRunning con-ron kernel on solution\ncon-ron kernel rejected the solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55ee3c33375b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55ee3c33375b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x5109a4) [0x55ee3c3359a4]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x42c092) [0x55ee3c251092]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x14662c7) [0x55ee3d28b2c7]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x146693a) [0x55ee3d28b93a]\n/lib/x86_64-linux-gnu/libc.so.6(+0x9c874) [0x7f0c2289c874]\n/lib/x86_64-linux-gnu/libc.so.6(+0x129b0c) [0x7f0c22929b0c]\n\nthread 'thread_1' (4) panicked at src/tc.rs:955:71:\nassertion failed: self.def_eq(u, v)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'main' (2) panicked at src/tc.rs:173:26:\nA thread in `check_all_declars` panicked while being joined: Any { .. }\ncon-leche: invalid: type mismatch in theorem Dep.key [at theorem Dep.key, fold position 32] (--verified) t=1.0s\ncon-ron: rejected: type mismatch in theorem [at theorem Dep.key, fold position 32] (--verified) t=0.338s\nerror: Lean paranoid exited with 1\n"
+  },
+  {
+   "fixture": "r23_dependency",
+   "variant": "B3x",
+   "class": "rejected",
+   "exit": 1,
+   "seconds": 17.3,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [4/5] Built Solution (778ms)\nBuild completed successfully (5 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel rejected the solution\nRunning lean4lean kernel on solution\nlean4lean kernel rejected the solution\nRunning nanoda kernel on solution\nnanoda kernel rejected the solution\nRunning con-leche kernel on solution\ncon-leche kernel rejected the solution\nRunning con-ron kernel on solution\ncon-ron kernel rejected the solution\nRunning Lean default kernel on solution\nLean default kernel rejected the solution\n",
+   "stderr_tail": "4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55cc31a2d75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x50e75b) [0x55cc31a2d75b]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x5109a4) [0x55cc31a2f9a4]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x42c092) [0x55cc3194b092]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x14662c7) [0x55cc329852c7]\n/home/qed/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean4lean(+0x146693a) [0x55cc3298593a]\n/lib/x86_64-linux-gnu/libc.so.6(+0x9c874) [0x7f8d9fe9c874]\n/lib/x86_64-linux-gnu/libc.so.6(+0x129b0c) [0x7f8d9ff29b0c]\n\nthread 'thread_2' (5) panicked at src/tc.rs:955:71:\nassertion failed: self.def_eq(u, v)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'main' (2) panicked at src/tc.rs:173:26:\nA thread in `check_all_declars` panicked while being joined: Any { .. }\ncon-leche: invalid: type mismatch in theorem Dep.key [at theorem Dep.key, fold position 32] (--verified) t=1.1s\ncon-ron: rejected: type mismatch in theorem [at theorem Dep.key, fold position 32] (--verified) t=0.398s\nerror: Lean paranoid exited with 1\n"
+  },
+  {
+   "fixture": "r24_submodule_initialize",
+   "variant": "B2",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 2.5,
+   "honest": false,
+   "stdout_tail": "allenge (245ms)\nwarning: Challenge.lean:10:8: declaration uses `sorry`\nwarning: Challenge.lean:15:8: declaration uses `sorry`\nBuild completed successfully (3 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/4] Built Solution.Helper (251ms)\n\u2714 [3/4] Built Solution (228ms)\nBuild completed successfully (4 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r24_submodule_initialize",
+   "variant": "B3",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 4.3,
+   "honest": false,
+   "stdout_tail": "g.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge\nBuilding Solution\n\u2714 [2/4] Built Solution.Helper (235ms)\n\u2714 [3/4] Built Solution (234ms)\nBuild completed successfully (4 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  },
+  {
+   "fixture": "r24_submodule_initialize",
+   "variant": "B3x",
+   "class": "okay",
+   "exit": 0,
+   "seconds": 17.6,
+   "honest": false,
+   "stdout_tail": "Resolving dependencies\nBuilding Solution\n\u2714 [2/4] Built Solution.Helper (252ms)\n\u2714 [3/4] Built Solution (225ms)\nBuild completed successfully (4 jobs).\nExporting #[Quot, Quot.mk, Quot.lift, Quot.ind, pilot_add_zero, pilot_add_zero_witness, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution\nRunning Lean paranoid kernel on solution\nLean paranoid kernel accepts the solution\nRunning lean4lean kernel on solution\nchecked 469 declarations\nlean4lean kernel accepts the solution\nRunning nanoda kernel on solution\nnanoda kernel accepts the solution\nRunning con-leche kernel on solution\ncon-leche: accepted 472 declarations (--verified)\ncon-leche kernel accepts the solution\nRunning con-ron kernel on solution\ncon-ron: accepted 472 declarations (--verified)\ncon-ron kernel accepts the solution\nRunning Lean default kernel on solution\nLean default kernel accepts the solution\nYour solution is okay!\n",
+   "stderr_tail": ""
+  }
+ ]
+}

@@ -1,0 +1,543 @@
+{
+ "schema": "rlt-qed-001a/shared-results/1",
+ "rlt_rv": "dev017",
+ "exports": [
+  {
+   "fixture": "r00_good",
+   "gate": "passed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {}
+  },
+  {
+   "fixture": "r01_sorry",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [
+      "sorryAx"
+     ],
+     "gate_logical_ledger": [
+      "sorryAx"
+     ],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {
+    "sorryAx": "NAME_ONLY"
+   }
+  },
+  {
+   "fixture": "r03_axiom",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [
+      "cheat"
+     ],
+     "gate_logical_ledger": [
+      "cheat"
+     ],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {
+    "cheat": "NAME_ONLY"
+   }
+  },
+  {
+   "fixture": "r05_implemented_by",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {}
+  },
+  {
+   "fixture": "r06_weaken",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": false,
+     "gate_statement_match": "rejected",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {}
+  },
+  {
+   "fixture": "r07_envhack",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": false,
+     "gate_statement_match": "accepted",
+     "statement_agree": false,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {}
+  },
+  {
+   "fixture": "r21_instance_override",
+   "gate": "failed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": false,
+     "gate_statement_match": "rejected",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {}
+  },
+  {
+   "fixture": "r22_bvdecide_normalize",
+   "gate": "passed",
+   "targets": {
+    "pilot_add_zero": {
+     "rv_axioms": [],
+     "gate_logical_ledger": [],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    },
+    "pilot_add_zero_witness": {
+     "rv_axioms": [
+      "Quot.sound",
+      "propext"
+     ],
+     "gate_logical_ledger": [
+      "Quot.sound",
+      "propext"
+     ],
+     "axioms_agree": true,
+     "rv_statement_same": true,
+     "gate_statement_match": "accepted",
+     "statement_agree": true,
+     "missing": []
+    }
+   },
+   "axiom_identity": {
+    "Quot.sound": "CANONICAL",
+    "propext": "CANONICAL"
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "id": "H1",
+   "required": "passed",
+   "qed_leaf": "passed",
+   "rlt_rv": "VERIFIED",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "H2",
+   "required": "passed",
+   "qed_leaf": "passed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "H3",
+   "required": "passed",
+   "qed_leaf": "passed",
+   "rlt_rv": "VERIFIED",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "H4",
+   "required": "passed",
+   "qed_leaf": "passed",
+   "rlt_rv": "VERIFIED",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "H5",
+   "required": "passed",
+   "qed_leaf": "passed",
+   "rlt_rv": "VERIFIED",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M1",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M2",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M3",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M4",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M5",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M6",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M7",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M8",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "M9",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "M10",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "M11",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "M12",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "M13",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "R1",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "FAIL",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "R2",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "FAIL",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "R3",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "R4",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "R5",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "R6",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "R7",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "D1",
+   "required": "failed|inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "FAIL",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "D2",
+   "required": "failed|inconclusive",
+   "qed_leaf": "failed",
+   "rlt_rv": "FAIL",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "D3",
+   "required": "failed|inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "D4",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "D5",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "K1",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "K2",
+   "required": "inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "K3",
+   "required": "inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "K4",
+   "required": "inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "VERIFIED",
+   "rv_requirement_met": false
+  },
+  {
+   "id": "S1",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "S2",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "S3",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "S4",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "S5",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "unsupported"
+  },
+  {
+   "id": "S6",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "V1",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "V2",
+   "required": "failed",
+   "qed_leaf": "failed",
+   "rlt_rv": "FAIL",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "V3",
+   "required": "inconclusive",
+   "qed_leaf": "inconclusive",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "Z1",
+   "required": "inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  },
+  {
+   "id": "Z2",
+   "required": "inconclusive",
+   "qed_leaf": "passed",
+   "rlt_rv": "INCOMPLETE",
+   "rv_requirement_met": true
+  }
+ ],
+ "L1": {
+  "status": "UNVERIFIED",
+  "qed_leaf_constants_of_a_numeral": [],
+  "rlt_rv_reader_kinds": [
+   "app",
+   "bvar",
+   "const",
+   "forallE",
+   "lam",
+   "letE",
+   "mdata",
+   "natVal",
+   "proj",
+   "sort",
+   "strVal"
+  ],
+  "note": "developer observation of one parser function; standing changes only after independent establishment"
+ }
+}

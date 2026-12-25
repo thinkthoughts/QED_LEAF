@@ -66,7 +66,7 @@ def gate(rid, candidate, expected, profile, protected=up.PROTECTED, cells=None):
 tmp = Path(tempfile.mkdtemp(prefix="qed-var-"))
 if a.kernels:
     for case, exp in up.KERNEL_EXPECTATIONS.items():
-        exp = dict(exp); st = exp.pop("status")
+        exp = {k: v for k, v in exp.items() if k == "status" or k in up.kernel_rows()}; st = exp.pop("status")
         gate(f"k_{case}", up.REDTEAM / case, st, up.KERNELS_PROFILE, cells=exp)
 else:
     gate("r00_good", up.REDTEAM / "r00_good", "passed", up.STANDALONE)
