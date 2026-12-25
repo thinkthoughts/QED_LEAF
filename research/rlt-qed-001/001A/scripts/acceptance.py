@@ -184,7 +184,9 @@ if __name__ == "__main__":
     ready = preflight()
     if not a.preflight and ready:
         for s in STEPS:
-            if s in a.steps.split(","): run_step(s)
+            if s in a.steps.split(","):
+                try: run_step(s)
+                except Exception as x: item(s, "missing", f"the step stopped: {type(x).__name__}: {x}")   # noqa: BLE001  unjudged, so never a match or a difference
             else: item(s, "missing", "step not requested")
     elif not a.preflight: item("replay", "missing", "the host does not meet the requirements; nothing was run")
     st = {v["state"] for v in report["items"].values()}

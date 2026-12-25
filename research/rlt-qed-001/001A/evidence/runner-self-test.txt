@@ -1,0 +1,39 @@
+# Runner self-test by the developer, 25 December 2026. Not an acceptance.
+# Rows reused from the developer replay: 24 of 27 in P1, and all of P2, S1, G1, G2. Everything else ran afresh.
+[ok     ] user uid 30033
+[ok     ] python 3.13.18 (3.11 or later)
+[ok     ] landlock ABI 7 on kernel 6.18.44-fc-v5705 (4 or later)
+[ok     ] landlock-enforced DENIED
+[ok     ] network-namespace ['lo']
+[ok     ] bubblewrap 
+[ok     ] memory 7618 MB available (6000 wanted)
+[ok     ] disk 49 GB free (25 wanted)
+[ok     ] tool-git /usr/bin/git
+[ok     ] tool-elan /home/qed/.elan/bin/elan
+[ok     ] tool-cargo /home/qed/rust/bin/cargo
+[ok     ] tool-prlimit /usr/bin/prlimit
+[ok     ] lean-4.33.1 Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+[ok     ] lean-4.35.0 Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+[ok     ] upstream-unchanged 
+[ok     ] seal 37 files []
+[ok     ] setup 
+[ok     ] checker-identities 20 of 20 []
+[ok     ] theorems-4.33.1 build=0 audit_all=0 audit_upstream=0 registry_check=0 leanchecker_fresh=0
+[ok     ] theorems-4.35.0 build=0 audit_all=0 audit_upstream=0 registry_check=0 leanchecker_fresh=0 export=0 con_leche=0 con_ron=0 nanoda=0 lean4lean=0
+[ok     ] policy 45 of 45 []
+[ok     ] policy-fuzz {'passed': 875, 'failed': 642, 'inconclusive': 1483}
+[ok     ] published-gate 27 of 27 []
+[ok     ] comparator 69 of 69 []
+[ok     ] same-toolchain 27 of 27 []
+[ok     ] kernels-4.33.1 5 of 5 []
+[ok     ] kernels-4.35.0 5 of 5 []
+[ok     ] records 13 of 13 []
+[ok     ] shared-accepted 8 exports, 45 decisions
+[ok     ] shared-dev017 8 exports, 45 decisions
+[missing] reviewer-coverage families without a hostile control and honest pair: ['definition-drift', 'direct-axiom', 'transitive-axiom', 'counterfeit-axiom-identity', 'literal-dependency', 'evidence-production']
+[ok     ] reviewer:h1 passed, expected passed
+[differs] reviewer:x1 failed, expected inconclusive
+[missing] L1-determination {}
+[missing] reviewer-record /home/qed/rev/decision.json
+INCOMPLETE: 001A stays PENDING
+== exit 2

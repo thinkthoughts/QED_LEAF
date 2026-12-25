@@ -69,8 +69,12 @@ The Gate, its adapters and all six external kernels run there unchanged, using u
 3. **Interruption.** The host restarted during G1. T, P1, P2, S1 and A3 had finished; G1, G2, U1 and U2 ran afterwards.
 4. **N.** We predicted that RLT-RV would meet every supported requirement. K4 is an exception.
 5. **X.** Statement verdicts agree on 15 of 16 targets. `COMPARISON.md` explains the other.
-6. **Added after registration:** `theorem_audit.sh`, `AuditAll.lean`, `comparator_check.py`, `acceptance.py`.
+6. **Added after registration:** `theorem_audit.sh`, `AuditAll.lean`, `comparator_check.py`, `acceptance.py`, `seal.py`.
 7. **Setup.** The first build attempt stopped on a network address that had changed. It produced no result.
+
+## The acceptance runner
+
+Tested here as an ordinary user, with reviewer controls left incomplete on purpose. It rebuilt the backends, matched 20 of 20 identities and repeated T, A3 and X/N, with three Gate runs afresh; the other rows were reused. A wrong expectation showed as `differs`, six uncovered families and the absent record as `missing`, and the run ended `INCOMPLETE`, exit 2. A full run from an empty work directory is left for the VPS. Log: `evidence/runner-self-test.txt`.
 
 ## Still open
 
